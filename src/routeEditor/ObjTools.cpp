@@ -757,11 +757,10 @@ void ObjTools::refSearchSelected(const QString & text){
         Ref::RefItem *item = NULL;
     };
     QVector<Hit> hits;
-    QMapIterator<QString, QVector<Ref::RefItem>> i(route->ref->refItems);
-    while (i.hasNext()) {
-        i.next();
-        for (int it = 0; it < i.value().size(); ++it ){
-            Ref::RefItem &item = i.value()[it];
+    for (auto mapIt = route->ref->refItems.begin(); mapIt != route->ref->refItems.end(); ++mapIt) {
+        QVector<Ref::RefItem> &items = mapIt.value();
+        for (int it = 0; it < items.size(); ++it ){
+            Ref::RefItem &item = items[it];
             const int rank = refItemSearchRank(item, text);
             if (rank < 0)
                 continue;
