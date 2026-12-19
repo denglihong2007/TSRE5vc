@@ -20221,5 +20221,122 @@ Missing local elevation files (downloaded automatically when supported):
     <source>Platform ID: %1</source>
     <translation>Platform ID: %1</translation>
 </message>
+    <message id="route.editor.obj.tools.tooltip.search.by.model.file">
+        <location filename="../src/routeEditor/ObjTools.cpp" line="148"/>
+        <source>Find objects by description or model file name (.s). Press Enter to apply the first result.</source>
+        <translation>Find objects by description or model file name (.s). Press Enter to apply the first result.</translation>
+    </message>
+    <message id="ui.explore.start.time">
+        <location filename="../src/tsre/ui/UiTexts.cpp" line="219"/>
+        <source>Start time</source>
+        <translation>Start time</translation>
+    </message>
+    <message id="ui.explore.duration">
+        <location filename="../src/tsre/ui/UiTexts.cpp" line="221"/>
+        <source>Duration</source>
+        <translation>Duration</translation>
+    </message>
+    <message id="displays.shape.input.eng">
+        <location filename="../src/tsre/ui/UiShapeDisplays.cpp" line="96"/>
+        <source>Shape %1: its display&apos;s Input ( Eng ) is not supported yet; it shows the clock only.</source>
+        <translation>Shape %1: its display&apos;s Input ( Eng ) is not supported yet; it shows the clock only.</translation>
+    </message>
+    <message id="maszyna.e3d.sd.shared">
+        <location filename="../src/tsre/shape/E3dShape.cpp" line="274"/>
+        <source>Model %1: %2 is read for it and for the S file of its name beside it; positions in an .e3d&apos;s .sd are in the model&apos;s space, an S file&apos;s mirrored in x.</source>
+        <translation>Model %1: %2 is read for it and for the S file of its name beside it; positions in an .e3d&apos;s .sd are in the model&apos;s space, an S file&apos;s mirrored in x.</translation>
+    </message>
+    <message id="ui.explore.locomotive">
+        <location filename="../src/explore/ExplorePanel.cpp" line="497"/>
+        <source>Locomotive</source>
+        <translation>Locomotive</translation>
+    </message>
+    <message id="route.editor.progress.merging.world.objects">
+        <location filename="../src/tsre/world/Route.cpp"/>
+        <source>Merging World Objects ...</source>
+        <translation>Merging World Objects ...</translation>
+    </message>
+    <message id="route.editor.progress.merging.terrain">
+        <location filename="../src/tsre/world/Route.cpp"/>
+        <source>Merging Terrain ...</source>
+        <translation>Merging Terrain ...</translation>
+    </message>
+    <message id="route.editor.progress.loading.all.world.files">
+        <location filename="../src/tsre/world/Route.cpp"/>
+        <source>Loading All World Files ...</source>
+        <translation>Loading All World Files ...</translation>
+    </message>
+    <message id="route.editor.message.tdb.out.of.sync">
+        <location filename="../src/tsre/world/Route.cpp"/>
+        <source>Route Track Section database is out of sync with your Global database.
+Choose action:</source>
+        <translation>Route Track Section database is out of sync with your Global database.
+Choose action:</translation>
+    </message>
+    <message id="route.editor.action.convert.database.now">
+        <location filename="../src/tsre/world/Route.cpp"/>
+        <source>Convert route database to current Global now</source>
+        <translation>Convert route database to current Global now</translation>
+    </message>
+    <message id="route.editor.action.disable.tdb.writing">
+        <location filename="../src/tsre/world/Route.cpp"/>
+        <source>Disable writing to TDB - avoid editing tracks and interactives</source>
+        <translation>Disable writing to TDB - avoid editing tracks and interactives</translation>
+    </message>
+    <message id="route.editor.action.ignore.and.continue">
+        <location filename="../src/tsre/world/Route.cpp"/>
+        <source>Ignore and continue - saving route may destroy your route</source>
+        <translation>Ignore and continue - saving route may destroy your route</translation>
+    </message>
+    <message id="route.editor.action.quit.tsre.now">
+        <location filename="../src/tsre/world/Route.cpp"/>
+        <source>Quit TSRE now</source>
+        <translation>Quit TSRE now</translation>
+    </message>
+    <message id="con.editor.progress.loading.activities">
+        <location filename="../src/tsre/trains/ActLib.cpp"/>
+        <source>Loading ACTIVITIES...</source>
+        <translation>Loading ACTIVITIES...</translation>
+    </message>
+    <message id="con.editor.progress.loading.consists">
+        <location filename="../src/tsre/trains/ConLib.cpp"/>
+        <source>Loading CONSISTS...</source>
+        <translation>Loading CONSISTS...</translation>
+    </message>
+    <message id="con.editor.progress.loading.trains">
+        <location filename="../src/tsre/trains/EngLib.cpp"/>
+        <source>Loading TRAINS...</source>
+        <translation>Loading TRAINS...</translation>
+    </message>
+    <message id="route.editor.status.route.loaded">
+        <location filename="../src/routeEditor/RouteEditorWindow.cpp"/>
+        <source>The route %1 is loaded.</source>
+        <translation>The route %1 is loaded.</translation>
+    </message>
+    <message id="route.editor.message.route.not.in.game.root">
+        <location filename="../src/routeEditor/RouteEditorWindow.cpp"/>
+        <source>The route %1 the server serves is not in this client&apos;s game root %2.</source>
+        <translation>The route %1 the server serves is not in this client&apos;s game root %2.</translation>
+    </message>
+    <message id="route.editor.message.route.did.not.load">
+        <location filename="../src/routeEditor/RouteEditorWindow.cpp"/>
+        <source>The route %1 did not load, nor the route %2 again.</source>
+        <translation>The route %1 did not load, nor the route %2 again.</translation>
+    </message>
+    <message id="route.editor.status.route.reverted">
+        <location filename="../src/routeEditor/RouteEditorWindow.cpp"/>
+        <source>The route %1 did not load; %2 is loaded again.</source>
+        <translation>The route %1 did not load; %2 is loaded again.</translation>
+    </message>
+    <message id="geo.latitude.short">
+        <location filename="../src/routeEditor/NaviWindow.cpp"/>
+        <source>lat</source>
+        <translation>lat</translation>
+    </message>
+    <message id="geo.longitude.short">
+        <location filename="../src/routeEditor/NaviWindow.cpp"/>
+        <source>lon</source>
+        <translation>lon</translation>
+    </message>
 </context>
 </TS>

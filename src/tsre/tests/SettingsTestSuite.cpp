@@ -120,7 +120,11 @@ int TsreTests::runSettingsSuite(bool verbose) {
           && TranslationManager::resolveLanguage("system", {"zh-Hans-CN", "en-US"}) == "zh_CN"
           && TranslationManager::resolveLanguage("system", {"fr-FR", "pl-PL", "en-US"}) == "pl"
           && TranslationManager::resolveLanguage("system", {"de-DE", "en-US", "pl-PL"}) == "en"
-          && TranslationManager::resolveLanguage("system", {"de-DE"}) == "en",
+          && TranslationManager::resolveLanguage("system", {"de-DE"}) == "en"
+          && TranslationManager::resolveLanguage("zh-CN", {"en-US"}) == "zh-CN"
+          && TranslationManager::resolveLanguage("system", {"zh-Hans-CN", "en-US"}) == "zh-CN"
+          && TranslationManager::resolveLanguage("system", {"pl-PL", "zh-CN"}) == "pl"
+          && TranslationManager::resolveLanguage("en", {"zh-CN"}) == "en",
           "translation-language-resolution-contract");
 
     QTranslator englishTranslations;
@@ -172,6 +176,29 @@ int TsreTests::runSettingsSuite(bool verbose) {
     check(qtTrId("route.properties.group.children.count", 5)
               == QString::fromUtf8("5 obiektów"),
           "translation-polish-plural-selection");
+
+    TranslationManager chineseTranslations;
+    QString effectiveChinese;
+    check(chineseTranslations.install(*qApp, QStringLiteral("zh-CN"),
+                                      &effectiveChinese)
+          && effectiveChinese == QStringLiteral("zh-CN"),
+          "translation-chinese-catalogue-is-embedded");
+    check(qtTrId("settings.core.interface.language.name")
+              == QString::fromUtf8("界面语言")
+          && qtTrId("settings.core.rendering.environment.map.enabled.name")
+              == QString::fromUtf8("渲染环境贴图"),
+          "environment-map-settings-have-chinese-names");
+    check(QCoreApplication::translate(
+                 QByteArray::fromHex("51506c6174666f726d5468656d65").constData(),
+                 QByteArray::fromHex("43616e63656c").constData())
+              == QString::fromUtf8("取消"),
+          "translation-chinese-qtbase-entries-load");
+    check(qtTrId("ace.converter.ace.converter.window.button.open")
+              == QString::fromUtf8("打开图像…"),
+          "translation-chinese-open-image-entry-is-complete");
+    check(qtTrId("route.properties.group.children.count", 5)
+              == QString::fromUtf8("5 个对象"),
+          "translation-chinese-plural-selection");
     check(qApp->installTranslator(&englishTranslations),
           "translation-settings-suite-continues-in-english");
     QTranslator chineseTranslations;
