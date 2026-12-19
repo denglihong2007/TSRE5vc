@@ -28,6 +28,7 @@
 #include <QOpenGLFunctions>
 #include <QOpenGLExtraFunctions>
 #include <QImage>
+#include <QVector3D>
 #include <QPointer>
 #include <QScopedValueRollback>
 #include <QThreadPool>
@@ -405,6 +406,9 @@ struct TerrainProceduralState {
     QHash<int,int> gpuBaseTextures;
     QHash<int,int> gpuDetailTextures;
     QHash<int,float> gpuDetailScales;
+    // Each material id's colour on the ground (ground cover), set with the
+    // arrays: its texture's average times its detail texture's twice.
+    QHash<int,QVector3D> gpuGroundColors;
     QString savedMapPath, oldMapPath, backupMapPath;
     bool mapWritten = false;
     bool rollbackMapSave() {
@@ -436,6 +440,7 @@ struct TerrainProceduralState {
         for (int id : gpuBaseTextures) if (id>=0) TexLib::delRef(id);
         for (int id : gpuDetailTextures) if (id>=0) TexLib::delRef(id);
         gpuBaseTextures.clear(); gpuDetailTextures.clear(); gpuDetailScales.clear();
+        gpuGroundColors.clear();
         gpuDirtyPatches.clear();
     }
     void cancelPending(bool includeMiniatures=true) {
@@ -720,6 +725,7 @@ struct TerrainMaterialUndo : UndoSnapshot {
             next->pruneCache();
         }
         t.modified = true; // Disk may have been saved since the snapshot.
+        t.groundCoverChanged();
         t.invalidateAll(TerrainDirtyUvParams);
         t.refreshModified();
         return true;
@@ -1124,8 +1130,73 @@ bool Terrain::setProceduralMaterial(bool enabled, QString &error, quint32 materi
         clearStaticTextureRefs();
     }
     modified = true;
+    groundCoverChanged();
     invalidateAll(TerrainDirtyUvParams);
     refreshModified();
+    return true;
+}
+void Terrain::groundCoverChanged() {
+    static quint64 next = 0;
+    groundCoverRevision = ++next;
+}
+const TerrainMaterialMap *Terrain::coverMaterialMap() const {
+    if (!TerrainMaterialMap::Enabled || !usesProceduralMaterial() || !procedural || !procedural->ready
+            || !tfile->materialUidMapPresent || !tfile->materialUidMapValid || !procedural->map.valid())
+        return nullptr;
+    return &procedural->map;
+}
+unsigned int Terrain::coverMapTexture() const {
+    return coverMaterialMap() != nullptr && procedural->gpuRhi ? procedural->gpuMapTexture : 0;
+}
+quint32 Terrain::coverMaterialUid(int localId) const {
+    if (!tfile || !tfile->materialUidMapPresent) return 0;
+    return tfile->materialUids.value(localId,0);
+}
+bool Terrain::coverGroundColor(quint32 materialUid, float *rgb) const {
+    if (coverMaterialMap()==nullptr || !procedural->gpuArraysValid) return false;
+    for (auto it=procedural->gpuGroundColors.cbegin();it!=procedural->gpuGroundColors.cend();++it)
+        if (coverMaterialUid(it.key())==materialUid) {
+            rgb[0]=it.value().x(); rgb[1]=it.value().y(); rgb[2]=it.value().z();
+            return true;
+        }
+    return false;
+}
+bool Terrain::replaceProceduralIds(const QByteArray &ids, const QMap<int,quint32> &uids, QString &error) {
+    if (!coverMaterialMap()) { error="Not a ready procedural tile of route materials"; return false; }
+    if (!Game::writeEnabled || !editable || Game::serverClient) { error="Terrain is not writable/editable in this session"; return false; }
+    const int side=procedural->map.side();
+    if (ids.size()!=side*side) { error="The new map's size differs from the tile's"; return false; }
+    const auto library=TerrainMaterialLibrary::current();
+    for (auto it=uids.cbegin();it!=uids.cend();++it) {
+        if (it.key()<0 || it.key()>255) { error="Local ids are 0 to 255"; return false; }
+        const auto *definition=library->find(it.value());
+        if (!definition) { error=QString("No route material %1").arg(it.value()); return false; }
+        if (tfile->materialUids.value(it.key(),it.value())!=it.value()) { error=QString("Local id %1 names another material").arg(it.key()); return false; }
+        if (!procedural->sources.contains(it.key())) {
+            QImage source;
+            if (!loadSource(proceduralSourceRoot(),definition->texture,source,error,proceduralVariant)) return false;
+            procedural->sources.insert(it.key(),source);
+        }
+        tfile->materialUids.insert(it.key(),it.value());
+        procedural->sourceIds.insert(it.key());
+    }
+    procedural->cancelPending(false);
+    procedural->map.ids=ids;
+    procedural->rememberLibrary(*tfile);
+    procedural->changed=true;
+    procedural->bakeCurrent=false;
+    modified=true;
+    if (procedural->patches.isEmpty()) procedural->patches.resize(gridLayout.patchRecordCount());
+    for (int patch=0; patch<gridLayout.patchRecordCount(); ++patch) {
+        procedural->editedPatches.insert(patch);
+        procedural->gpuDirtyPatches.insert(patch);
+        if (!procedural->patchKeys.isEmpty()) procedural->patchKeys[patch].clear();
+        if (!procedural->recipeKeys.isEmpty()) procedural->recipeKeys[patch].clear();
+        procedural->patches[patch].reset();
+    }
+    procedural->gpuArraysValid=false;
+    procedural->pruneCache();
+    groundCoverChanged();
     return true;
 }
 QVector<int> Terrain::proceduralRequestOrder(const PatchVisibility &visibility) const {
@@ -1330,6 +1401,25 @@ int arraySide(const QVector<QImage> &images) {
 }
 
 // Uploads the images as the layers of a new mipmapped 2D texture array.
+// An image's average colour (gamma, 0 to 1), from up to 64 x 64 of its
+// texels.
+QVector3D averageColor(const QImage &image) {
+    if (image.isNull()) return QVector3D(1.0f,1.0f,1.0f);
+    const QImage rgba=image.convertToFormat(QImage::Format_RGBA8888);
+    const int stepX=std::max(1,rgba.width()/64), stepY=std::max(1,rgba.height()/64);
+    double sum[3]={0.0,0.0,0.0};
+    qint64 count=0;
+    for (int y=0;y<rgba.height();y+=stepY) {
+        const uchar *line=rgba.constScanLine(y);
+        for (int x=0;x<rgba.width();x+=stepX) {
+            for (int c=0;c<3;++c) sum[c]+=line[x*4+c];
+            ++count;
+        }
+    }
+    if (count==0) return QVector3D(1.0f,1.0f,1.0f);
+    return QVector3D(float(sum[0]/count/255.0),float(sum[1]/count/255.0),float(sum[2]/count/255.0));
+}
+
 unsigned int uploadArray(QOpenGLContext *context,const QVector<QImage> &images) {
     if (images.isEmpty()) return 0;
     const int side=arraySide(images);
@@ -1559,6 +1649,7 @@ bool Terrain::prepareProceduralGpuResources(QVector<int> &materials) {
         // get one layer.
         QVector<QImage> bases,details;
         QHash<int,int> detailLayers;
+        QHash<int,QVector3D> groundColors;
         QVector<float> params(256*4,0.0f);
         for (int i=0;i<256;++i) params[i*4]=params[i*4+1]=-1.0f;
         for (int id : std::as_const(materials)) {
@@ -1569,6 +1660,7 @@ bool Terrain::prepareProceduralGpuResources(QVector<int> &materials) {
             if (base.isNull()) return false;
             params[id*4]=bases.size();
             bases.push_back(base);
+            groundColors[id]=averageColor(base);
             const int detailId=procedural->gpuDetailTextures.value(id,-1);
             if (detailId<0) continue;
             if (!detailLayers.contains(detailId)) {
@@ -1579,6 +1671,10 @@ bool Terrain::prepareProceduralGpuResources(QVector<int> &materials) {
                 detailLayers[detailId]=details.size();
                 details.push_back(detail);
             }
+            const QVector3D detailColor=2.0f*averageColor(details[detailLayers[detailId]]);
+            groundColors[id]=QVector3D(std::min(1.0f,groundColors[id].x()*detailColor.x()),
+                                       std::min(1.0f,groundColors[id].y()*detailColor.y()),
+                                       std::min(1.0f,groundColors[id].z()*detailColor.z()));
             params[id*4+1]=detailLayers[detailId];
             params[id*4+2]=procedural->gpuDetailScales.value(
                         id,TerrainMaterialDefinition::DefaultDetailScale);
@@ -1590,6 +1686,7 @@ bool Terrain::prepareProceduralGpuResources(QVector<int> &materials) {
         procedural->gpuDetailArray=uploadArray(context,details);
         procedural->gpuMaterialParams=uploadMaterialParams(context,params);
         procedural->gpuArrayMaterials=materials;
+        procedural->gpuGroundColors=groundColors;
         procedural->gpuArraysValid=procedural->gpuMaterialArray!=0
                 && procedural->gpuMaterialParams!=0;
     }
@@ -1857,6 +1954,7 @@ void Terrain::paintProceduralMaterial(Brush *brush, int x, int z, float posx, fl
     }
     const auto changed = apply(false);
     if (changed.isEmpty()) return;
+    groundCoverChanged();
     procedural->cancelPending(false); // Edits replace only their own miniature requests.
     procedural->sourceIds.insert(id);
     procedural->rememberLibrary(*tfile);

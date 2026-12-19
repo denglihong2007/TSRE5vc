@@ -178,6 +178,13 @@ public:
         double decodeMs = 0.0;
     };
     const LoadStats &lastLoadStats() const { return loadStats; }
+    // A file's meshes on the CPU, every level (task terrain ground-cover:
+    // baked cover cells), on any thread: each level's unskinned triangles in
+    // the PBR layout (RenderItem::PBR floats a vertex, three a triangle),
+    // placed by their nodes in the shape's space. False when it does not
+    // load.
+    static bool readLevelVertices(const QString &path, const QString &texPath,
+                                  std::vector<std::vector<float>> &levels);
     void dropSkinnedSource() { bakeSource.reset(); }
     bool setLoadOptions(const ShapeLoadOptions &options) override;
 
@@ -333,11 +340,14 @@ private:
     // readTriangles: no textures; level 0's triangles kept here; the scene's
     // TSRE_walk.
     bool cpuTriangles = false;
+    // readLevelVertices: every level's whole vertices, with cpuTriangles.
+    bool cpuVertices = false;
+    std::vector<std::vector<float>> cpuLevelVertices;
     // Level 0's triangles by node and surface (cpuTriangleParts).
     std::vector<TrianglePart> cpuParts;
     std::vector<float> cpuTriangleData;
     // readPrimitives: level 0's primitives' vertices kept too.
-    bool cpuVertices = false;
+    bool cpuPrimitives = false;
     std::vector<CpuPrimitive> cpuPrimitiveData;
     LoadStats loadStats;
     QString walkRole;
