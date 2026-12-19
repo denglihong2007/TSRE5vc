@@ -29,6 +29,7 @@
 #include <tsre/units/Units.h>
 #include <QMapIterator>
 #include <algorithm>
+#include <QFileInfo>
 
 namespace {
 
@@ -147,7 +148,27 @@ ObjTools::ObjTools(QString name)
             //% "Find objects by description or model file name (.s). Press Enter to apply the first result."
             qtTrId("route.editor.obj.tools.tooltip.search.by.model.file"));
     vbox->addItem(vlist);
-    vbox->addWidget(&refList);
+    QSplitter *itemListsSplitter = new QSplitter(Qt::Vertical, this);
+    itemListsSplitter->setChildrenCollapsible(false);
+    itemListsSplitter->setHandleWidth(6);
+    itemListsSplitter->addWidget(&refList);
+    QWidget *recentItemsPanel = new QWidget(itemListsSplitter);
+    QVBoxLayout *recentItemsLayout = new QVBoxLayout(recentItemsPanel);
+    recentItemsLayout->setSpacing(2);
+    recentItemsLayout->setContentsMargins(0,0,0,0);
+    QLabel *label2 = new QLabel(
+        //% "Recent items:"
+        qtTrId("route.editor.obj.tools.label.label2"), recentItemsPanel);
+    label2->setStyleSheet(QString("QLabel { color : ")+Game::StyleMainLabel+"; }");
+    label2->setContentsMargins(3,0,0,0);
+    recentItemsLayout->addWidget(label2);
+    recentItemsLayout->addWidget(&lastItems);
+    itemListsSplitter->addWidget(recentItemsPanel);
+    itemListsSplitter->setStretchFactor(0, 1);
+    itemListsSplitter->setStretchFactor(1, 1);
+    itemListsSplitter->setSizes({250, 176});
+    itemListsSplitter->setMinimumHeight(180);
+    vbox->addWidget(itemListsSplitter, 1);
     QGridLayout *vlist3 = new QGridLayout;
     vlist3->setSpacing(2);
     vlist3->setContentsMargins(3,0,1,0);    
@@ -366,26 +387,13 @@ ObjTools::ObjTools(QString name)
         qtTrId("route.editor.obj.tools.text.stick.target"));
     stickToTDB.setChecked(false);
     //vbox->addWidget(&stickToTDB);
-    QLabel *label2 = new QLabel(
-        //% "Recent items:"
-        qtTrId("route.editor.obj.tools.label.label2"));
-    label2->setStyleSheet(QString("QLabel { color : ")+Game::StyleMainLabel+"; }");
-    label2->setContentsMargins(3,0,0,0);
-    //refClasssetMargin(0);
-    //refTrack->sets >setMargin(0);
-    //refRoad->setMargin(0);
-    //label1->setMargin(0);
-    vbox->addWidget(label2);
-    vbox->addWidget(&lastItems);
-
-    const int recentItemLimit = Settings::integer("core.interface.routeEditor.recentItemLimit");
-    lastItems.setMinimumHeight(recentItemLimit*16);
-    lastItems.setMaximumHeight(recentItemLimit*16);
-    //QSizePolicy* sizePolicy = new QSizePolicy(QSizePolicy::Maximum, QSizePolicy::Maximum);
-    //astItems.setSizePolicy(*sizePolicy);
-    //) QSizePolicy::MinimumExpanding);
-    //lastItems.setMaximumHeight(999);
-    refList.setMinimumHeight(250);
+    maxRecentItems = qMax(0, Settings::integer("core.interface.routeEditor.recentItemLimit"));
+    lastItems.setMinimumHeight(64);
+    lastItems.setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    lastItems.setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    lastItems.viewport()->installEventFilter(this);
+    refList.setMinimumHeight(96);
+    refList.setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     refList.setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     refClass.setStyleSheet("combobox-popup: 0;");
     refTrack.setStyleSheet("combobox-popup: 0;");
@@ -451,6 +459,20 @@ ObjTools::ObjTools(QString name)
 }
 
 ObjTools::~ObjTools() {
+}
+
+bool ObjTools::eventFilter(QObject *watched, QEvent *event){
+    if(watched == lastItems.viewport() && event->type() == QEvent::Resize)
+        updateRecentItemsLimit();
+    return QWidget::eventFilter(watched, event);
+}
+
+void ObjTools::updateRecentItemsLimit(){
+    int rowHeight = lastItems.sizeHintForRow(0);
+    if(rowHeight <= 0)
+        rowHeight = lastItems.fontMetrics().height() + 2;
+    const int visibleRows = lastItems.viewport()->height() / qMax(1, rowHeight);
+    maxRecentItems = qMax(maxRecentItems, visibleRows);
 }
 
 void ObjTools::refreshObjLists(){
@@ -1213,10 +1235,11 @@ void ObjTools::itemSelected(Ref::RefItem* item){
     
     if (found.length() == 0){
 
+    updateRecentItemsLimit();
     lastItemsPtr.push_back(item);
     
     new QListWidgetItem ( text, &lastItems, lastItemsPtr.size() - 1 );
-    if(lastItems.count() > Settings::integer("core.interface.routeEditor.recentItemLimit")){
+    while(lastItems.count() > maxRecentItems){
         int val = 2147483646;
         int itID = -1;
         for(int i = 0; i < lastItems.count(); i++){

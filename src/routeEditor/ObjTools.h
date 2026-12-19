@@ -35,6 +35,9 @@ public:
     // description does.
     static int refItemSearchRank(const Ref::RefItem &item, const QString &text);
     virtual ~ObjTools();
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
     
 public slots:
     void routeLoaded(Route * a);
@@ -101,6 +104,7 @@ private:
     Route* route = NULL;
     QListWidget refList;
     QListWidget lastItems;
+    int maxRecentItems = 0;
     QComboBox refClass;
     QComboBox refTrack;
     QComboBox refRoad;
@@ -157,6 +161,7 @@ private:
     void refreshContinuousProfiles();
     void refreshContinuousRulerNodeShapes();
     QString selectedContinuousRulerNodeShape() const;
+    void updateRecentItemsLimit();
 
 };
 
