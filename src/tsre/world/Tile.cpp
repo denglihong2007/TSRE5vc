@@ -1092,8 +1092,8 @@ float Tile::getNearestSnapablePosition(float* pos, float *quat, int uid){
         Vec3::copy(pos, tpos);
         if(quat != NULL)
             Quat::copy(quat, tquat);
-        if(quat != NULL)
-            Quat::copy(quat, tquat);
+    } else {
+        nrp = -1;
     }
     return nrp;
 }
