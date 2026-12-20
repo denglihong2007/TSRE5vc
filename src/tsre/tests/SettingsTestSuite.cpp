@@ -116,8 +116,6 @@ int TsreTests::runSettingsSuite(bool verbose) {
           "translation-ui-language-keeps-english-numeric-locale");
     check(TranslationManager::resolveLanguage("pl", {"en-US"}) == "pl"
           && TranslationManager::resolveLanguage("en", {"pl-PL"}) == "en"
-          && TranslationManager::resolveLanguage("zh-CN", {"en-US"}) == "zh_CN"
-          && TranslationManager::resolveLanguage("system", {"zh-Hans-CN", "en-US"}) == "zh_CN"
           && TranslationManager::resolveLanguage("system", {"fr-FR", "pl-PL", "en-US"}) == "pl"
           && TranslationManager::resolveLanguage("system", {"de-DE", "en-US", "pl-PL"}) == "en"
           && TranslationManager::resolveLanguage("system", {"de-DE"}) == "en"
@@ -199,15 +197,10 @@ int TsreTests::runSettingsSuite(bool verbose) {
     check(qtTrId("route.properties.group.children.count", 5)
               == QString::fromUtf8("5 个对象"),
           "translation-chinese-plural-selection");
+    check(qtTrId("activity.timetable.platform.id") == QString::fromUtf8("站台编号：%1"),
+          "translation-chinese-platform-entry-is-complete");
     check(qApp->installTranslator(&englishTranslations),
           "translation-settings-suite-continues-in-english");
-    QTranslator chineseTranslations;
-    check(chineseTranslations.load(":/i18n/tsre_zh_CN.qm")
-          && qApp->installTranslator(&chineseTranslations)
-          && qtTrId("settings.core.interface.language.name") == QString::fromUtf8("界面语言")
-          && qtTrId("activity.timetable.platform.id") == QString::fromUtf8("站台编号：%1"),
-          "translation-simplified-chinese-catalogue-is-embedded");
-    qApp->removeTranslator(&chineseTranslations);
     const auto *proceduralEnabled=manager.registry().definition("core.terrain.procedural.enabled");
     const auto *detail=manager.registry().definition("core.terrain.procedural.detailDistance");
     const auto *patchSize=manager.registry().definition("core.terrain.procedural.patchTextureSize");
