@@ -1938,34 +1938,51 @@ void Route::dragWorldObject(WorldObj* obj, int x, int z, float* pos){
     int snapableSide = -1;
     float q[4];
     Quat::copy(q, obj->qDirection);
-    
+    bool snappedToTarget = false;
+    TDB* stickTdb = NULL;
+    float stickTpos[3] = {0, 0, 0};
+
     if(placementStickToTarget){
-            float ttpos[3];
             float* playerT = Vec2::fromValues(x, z);
             float* playerT2 = Vec2::fromValues(x, z);
             float tp[3], tp2[3];
-            float tq[4], tq2[3];
-            Vec3::copy(tp, pos);
+            float tq[4], tq2[4];
+            Vec3::copy(tp, tpos);
             Quat::copy(tq, q);
-            Vec3::copy(tp2, pos);
+            Vec3::copy(tp2, tpos);
             Quat::copy(tq2, q);
             int ok = -1;
             if(placementAutoTargetType == 0) {
-                ok = this->trackDB->findNearestPositionOnTDB(playerT, tp, tq, ttpos);
+                ok = this->trackDB->findNearestPositionOnTDB(playerT, tp, tq, stickTpos);
+                if(ok >= 0)
+                    stickTdb = this->trackDB;
             } else if(placementAutoTargetType == 1) {
-                ok = this->roadDB->findNearestPositionOnTDB(playerT, tp, tq, ttpos);
+                ok = this->roadDB->findNearestPositionOnTDB(playerT, tp, tq, stickTpos);
+                if(ok >= 0)
+                    stickTdb = this->roadDB;
             } else if(placementAutoTargetType == 2) {
-                ok = this->trackDB->findNearestPositionOnTDB(playerT, tp, tq, ttpos);
-                int ok2 = this->roadDB->findNearestPositionOnTDB(playerT2, tp2, tq2, ttpos);
+                ok = this->trackDB->findNearestPositionOnTDB(playerT, tp, tq, stickTpos);
+                if(ok >= 0)
+                    stickTdb = this->trackDB;
+                float roadTpos[3];
+                int ok2 = this->roadDB->findNearestPositionOnTDB(playerT2, tp2, tq2, roadTpos);
                 if(ok2 >= 0)
                     if(ok < 0 || ok2 < ok){
                         ok = ok2;
                         Vec3::copy(tp, tp2);
                         Quat::copy(tq, tq2);
                         Vec2::copy(playerT, playerT2);
+                        Vec3::copy(stickTpos, roadTpos);
+                        stickTdb = this->roadDB;
                     }
             }
             if(ok >= 0 && ok <= Game::snapableRadius) {
+                snappedToTarget = true;
+                if(Game::manualPlacementOffsets && placementAutoTwoPointRot && stickTdb != NULL){
+                    float twoPointQ[4];
+                    if(targetTwoPointRotation(stickTdb, stickTpos, twoPointQ))
+                        Quat::copy(tq, twoPointQ);
+                }
                 Quat::copy(q, tq);
                 if(!snapableOnlyRotation){
                     Vec3::copy(tpos, tp);
@@ -1975,6 +1992,13 @@ void Route::dragWorldObject(WorldObj* obj, int x, int z, float* pos){
             }
     }
 
+    auto applyManualOffset = [&]() {
+        if(!snappedToTarget || !Game::manualPlacementOffsets)
+            return false;
+        applyPlacementOffset(placementAutoTranslationOffset, placementAutoRotationOffset, tpos, q);
+        Game::check_coords(x, z, tpos);
+        return true;
+    };
 
     if(obj->typeID == obj->groupobject){
         obj->setPosition(x, z, tpos);
@@ -1984,20 +2008,24 @@ void Route::dragWorldObject(WorldObj* obj, int x, int z, float* pos){
 
     if(obj->isTrackItem() || obj->typeID == obj->ruler
             || obj->typeID == obj->telepole){
+        bool offsetApplied = applyManualOffset();
         obj->setPosition(x, z, tpos);
+        if(offsetApplied)
+            obj->setQdirection(q);
         obj->setMartix();
         return;
     }
-    
+
     if (obj->typeID == obj->trackobj || obj->typeID == obj->dyntrack)
         if(roadDB->ifTrackExist(obj->x, obj->y, obj->UiD) || trackDB->ifTrackExist(obj->x, obj->y, obj->UiD)){
             obj->setPosition(x, z, pos);
             obj->setMartix();
             return;
     }
-    
+
     if(placementStickToTarget && placementAutoTargetType == 3){
         snapableSide = tTile->getNearestSnapablePosition(tpos, q, obj->UiD);
+        snappedToTarget = snapableSide >= 0;
     }
 
     if ((obj->typeID == obj->trackobj || obj->typeID == obj->dyntrack )) {
@@ -2011,6 +2039,8 @@ void Route::dragWorldObject(WorldObj* obj, int x, int z, float* pos){
         tTile = requestTile(x, z);
         if(tTile == NULL) return;
         if(tTile->loaded != 1) return;
+    } else {
+        applyManualOffset();
     }
 
     obj->setPosition(tpos);

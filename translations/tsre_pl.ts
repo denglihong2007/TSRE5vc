@@ -10378,13 +10378,13 @@ All includes Base, Snow and seasonal directories present in TERRTEX.</source>
     </message>
     <message id="settings.core.editing.manual.placement.offsets.name">
         <location filename="../src/settings/SettingsRegistration.cpp" line="676"/>
-        <source>Manual placement uses placement offsets</source>
-        <translation>Ręczne umieszczanie używa przesunięć umieszczania</translation>
+        <source>Manual placement and snapping use placement offsets</source>
+        <translation>Ręczne umieszczanie i przyciąganie używają przesunięć umieszczania</translation>
     </message>
     <message id="settings.core.editing.manual.placement.offsets.description">
         <location filename="../src/settings/SettingsRegistration.cpp" line="678"/>
-        <source>When Stick To Target is on, manual placement also uses the Auto Placement Rotation Type, Translate Offset and Rotate Offset; the offset position is kept, not snapped back. Off by default.</source>
-        <translation>Gdy opcja „Przytwierdź do celu” jest włączona, ręczne umieszczanie używa także typu obrotu, przesunięcia i obrotu z automatycznego rozmieszczania; pozycja z przesunięciem jest zachowywana i nie jest ponownie przyciągana. Domyślnie wyłączone.</translation>
+        <source>When Stick To Target is on, manual placement and dragging a snapped object also use the Auto Placement Rotation Type, Translate Offset and Rotate Offset; the offset position is kept, not snapped back. Off by default.</source>
+        <translation>Gdy opcja „Przytwierdź do celu” jest włączona, ręczne umieszczanie i przeciąganie przyciągniętego obiektu używają także typu obrotu, przesunięcia i obrotu z automatycznego rozmieszczania; pozycja z przesunięciem jest zachowywana i nie jest ponownie przyciągana. Domyślnie wyłączone.</translation>
     </message>
     <message id="settings.core.route.validation.auto.fix.name">
         <location filename="../src/settings/SettingsRegistration.cpp" line="674"/>

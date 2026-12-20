@@ -10348,13 +10348,13 @@ All includes Base, Snow and seasonal directories present in TERRTEX.</source>
     </message>
     <message id="settings.core.editing.manual.placement.offsets.name">
         <location filename="../src/settings/SettingsRegistration.cpp" line="678" />
-        <source>Manual placement uses placement offsets</source>
-        <translation>手动放置使用放置偏移</translation>
+        <source>Manual placement and snapping use placement offsets</source>
+        <translation>手动放置和贴合移动使用放置偏移</translation>
     </message>
     <message id="settings.core.editing.manual.placement.offsets.description">
         <location filename="../src/settings/SettingsRegistration.cpp" line="680" />
-        <source>When Stick To Target is on, manual placement also uses the Auto Placement Rotation Type, Translate Offset and Rotate Offset; the offset position is kept, not snapped back. Off by default.</source>
-        <translation>开启“贴合目标”时，手动放置也会使用自动放置的旋转类型、平移偏移和旋转偏移；偏移后的位置会被保留，而不会被重新吸附。默认关闭。</translation>
+        <source>When Stick To Target is on, manual placement and dragging a snapped object also use the Auto Placement Rotation Type, Translate Offset and Rotate Offset; the offset position is kept, not snapped back. Off by default.</source>
+        <translation>开启“贴合目标”时，手动放置以及在贴合状态下拖动对象也会使用自动放置的旋转类型、平移偏移和旋转偏移；偏移后的位置会被保留，而不会被重新吸附。默认关闭。</translation>
     </message>
     <message id="settings.core.route.validation.auto.fix.name">
         <location filename="../src/settings/SettingsRegistration.cpp" line="676" />
