@@ -87,6 +87,7 @@
 #include <tsre/tests/MeshStoreTestSuite.h>
 #include <tsre/tests/EditorToolsTestSuite.h>
 #include <tsre/tests/ObjSearchTestSuite.h>
+#include <tsre/tests/PlacementOffsetTestSuite.h>
 #include <tsre/tests/MapViewTestSuite.h>
 #include <tsre/tests/EnvironmentMapTestSuite.h>
 #include <tsre/tests/WaterTestSuite.h>
@@ -4637,6 +4638,7 @@ QStringList TsreTests::listSuites() {
         "mesh-store",
         "editor-tools",
         "obj-search",
+        "placement-offset",
         "map-view",
         "mesh-upload-rhi-benchmark",
         "environment-map-gl",
@@ -4833,6 +4835,8 @@ int TsreTests::run(const TestRunOptions &opts) {
         return runEditorToolsSuite(opts.verbose);
     if (suite == "obj-search")
         return runObjSearchSuite(opts.verbose);
+    if (suite == "placement-offset")
+        return runPlacementOffsetSuite(opts.verbose);
     if (suite == "map-view")
         return runMapViewSuite(opts.verbose);
     if (suite == "mesh-upload-rhi-benchmark")

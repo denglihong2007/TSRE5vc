@@ -670,6 +670,13 @@ bool registerCoreDefinitions(SettingsRegistry &registry, QString *error) {
                 //% "Leave the visible world track object after deleting its TrackDB entry."
                 QT_TRID_NOOP("settings.core.editing.leave.track.shape.after.delete.description")).inGroup("editing").inSubgroup("objects"),
         "leaveTrackShapeAfterDelete", "Game::leaveTrackShapeAfterDelete", "RouteEditorGLWidget", false, "action-time");
+    ADD(SettingsDefinition::boolean("core.editing.manualPlacementOffsets", false)
+            .withNameId(
+                //% "Manual placement uses placement offsets"
+                QT_TRID_NOOP("settings.core.editing.manual.placement.offsets.name")).withDescriptionId(
+                //% "When Stick To Target is on, manual placement also uses the Auto Placement Rotation Type, Translate Offset and Rotate Offset; the offset position is kept, not snapped back. Off by default."
+                QT_TRID_NOOP("settings.core.editing.manual.placement.offsets.description")).inGroup("editing").inSubgroup("objects"),
+        "manualPlacementOffsets", "Game::manualPlacementOffsets", "Route", true, "action-time");
     ADD(SettingsDefinition::boolean("core.route.validation.autoFix", false)
             .withNameId(
                 //% "Automatically fix supported errors"

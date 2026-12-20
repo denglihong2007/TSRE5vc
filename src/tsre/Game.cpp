@@ -107,6 +107,7 @@ bool Game::viewSnapable = false;
 bool Game::viewCompass = false;
 bool Game::warningBox = false;
 bool Game::leaveTrackShapeAfterDelete = false;
+bool Game::manualPlacementOffsets = false;
 bool Game::renderTrItems = false;
 bool Game::viewWalkAreas = qEnvironmentVariable("TSRE_WALK_AREAS") == "1";
 bool Game::consoleOutput = false;
@@ -330,6 +331,7 @@ void Game::applyRuntimeSettings(const QStringList &changedKeys) {
     boolean("core.editing.deleteTrackWatermarks", deleteTrWatermarks);
     boolean("core.editing.deleteViewDbSpheres", deleteViewDbSpheres);
     boolean("core.editing.leaveTrackShapeAfterDelete", leaveTrackShapeAfterDelete);
+    boolean("core.editing.manualPlacementOffsets", manualPlacementOffsets);
     boolean("core.route.validation.autoFix", autoFix);
     integer("core.interface.routeEditor.recentItemLimit", numRecentItems);
     boolean("core.editing.sortTileObjects", sortTileObjects);
@@ -776,6 +778,12 @@ void Game::loadLegacySettings() {
             else
                 leaveTrackShapeAfterDelete = false;
         }
+        if(val == "manualPlacementOffsets"){
+            if(args[1].trimmed().toLower() == "true")
+                manualPlacementOffsets = true;
+            else
+                manualPlacementOffsets = false;
+        }
         if(val == "renderTrItems"){
             if(args[1].trimmed().toLower() == "true")
                 renderTrItems = true;
@@ -1176,6 +1184,7 @@ void Game::CreateNewSettingsFile(){
     out << "maxObjLag = 10\n";
     out << "#cameraFov = 20.0\n";
     out << "leaveTrackShapeAfterDelete = false\n";
+    out << "manualPlacementOffsets = false\n";
     out << "#renderTrItems = true\n";
     out << "#textureLoaderThreaded = false\n";
     out << "#useImperial = false\n";

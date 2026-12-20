@@ -10346,6 +10346,16 @@ All includes Base, Snow and seasonal directories present in TERRTEX.</source>
         <source>Leave the visible world track object after deleting its TrackDB entry.</source>
         <translation>删除 TrackDB 条目后，仍在世界中保留可见的轨道对象。</translation>
     </message>
+    <message id="settings.core.editing.manual.placement.offsets.name">
+        <location filename="../src/settings/SettingsRegistration.cpp" line="678" />
+        <source>Manual placement uses placement offsets</source>
+        <translation>手动放置使用放置偏移</translation>
+    </message>
+    <message id="settings.core.editing.manual.placement.offsets.description">
+        <location filename="../src/settings/SettingsRegistration.cpp" line="680" />
+        <source>When Stick To Target is on, manual placement also uses the Auto Placement Rotation Type, Translate Offset and Rotate Offset; the offset position is kept, not snapped back. Off by default.</source>
+        <translation>开启“贴合目标”时，手动放置也会使用自动放置的旋转类型、平移偏移和旋转偏移；偏移后的位置会被保留，而不会被重新吸附。默认关闭。</translation>
+    </message>
     <message id="settings.core.route.validation.auto.fix.name">
         <location filename="../src/settings/SettingsRegistration.cpp" line="676" />
         <source>Automatically fix supported errors</source>

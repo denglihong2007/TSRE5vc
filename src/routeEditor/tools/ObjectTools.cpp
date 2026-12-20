@@ -393,7 +393,7 @@ public:
         ctx.rememberPlacement();
         float *rotation = Quat::create();
         Quat::copy(rotation, ctx.placementRotation());
-        WorldObj *placed = ctx.currentRoute()->placeObject(ctx.tileX(), ctx.tileZ(), ctx.pointer(),
+        WorldObj *placed = ctx.currentRoute()->placeObjectManual(ctx.tileX(), ctx.tileZ(), ctx.pointer(),
                                                     rotation, ctx.placementElevation());
         ctx.select(placed);
         if (placed != nullptr) {
