@@ -1635,6 +1635,82 @@ WorldObj* Route::placeObject(int x, int z, float* p, float* q, float elev) {
 }
 
 WorldObj* Route::placeObject(int x, int z, float* p, float* q, float elev, Ref::RefItem* r) {
+    return placeObjectInternal(x, z, p, q, elev, r, false, false);
+}
+
+WorldObj* Route::placeObjectManual(int x, int z, float* p, float* q, float elev) {
+    return placeObjectInternal(x, z, p, q, elev, ref->selected, Game::manualPlacementOffsets, false);
+}
+
+WorldObj* Route::placeObjectManual(int x, int z, float* p, float* q, float elev, Ref::RefItem* r) {
+    return placeObjectInternal(x, z, p, q, elev, r, Game::manualPlacementOffsets, false);
+}
+
+void Route::applyPlacementOffset(const float* translationOffset, const float* rotationOffsetDeg, float* p, float* q) {
+    float offset[3];
+    Vec3::copy(offset, translationOffset);
+    float offsetq[4];
+    Quat::fill(offsetq);
+    Quat::rotateY(offsetq, offsetq, (rotationOffsetDeg[1]*M_PI)/180);
+    Quat::rotateX(offsetq, offsetq, (rotationOffsetDeg[0]*M_PI)/180);
+    Quat::rotateZ(offsetq, offsetq, (rotationOffsetDeg[2]*M_PI)/180);
+    Vec3::transformQuat(offset, offset, q);
+    Quat::multiply(q, q, offsetq);
+    Vec3::add(p, p, offset);
+}
+
+bool Route::targetTwoPointRotation(TDB* tdb, const float* tpos, float* outQ) {
+    if(tdb == NULL || tpos == NULL)
+        return false;
+    const int node = (int)tpos[0];
+    const float length = tdb->getVectorSectionLength(node);
+    const float margin = 0.1f;
+    if(length <= margin * 2.0f)
+        return false;
+    const float maxM = length - margin;
+    const float m = std::clamp(tpos[1], 0.0f, maxM);
+    const float half = std::max(placementAutoLength, 0.1f) * 0.5f;
+    float m1 = m - half;
+    float m2 = m + half;
+    if(m1 < 0.0f) {
+        m2 -= m1;
+        m1 = 0.0f;
+    }
+    if(m2 > maxM) {
+        m1 -= m2 - maxM;
+        m2 = maxM;
+    }
+    if(m1 < 0.0f)
+        m1 = 0.0f;
+    if(m2 - m1 < 0.01f)
+        return false;
+    float drawPosition1[7];
+    float drawPosition2[7];
+    if(!tdb->getDrawPositionOnTrNode(drawPosition1, node, m1))
+        return false;
+    if(!tdb->getDrawPositionOnTrNode(drawPosition2, node, m2))
+        return false;
+    drawPosition2[0] += 2048*(drawPosition2[5]-drawPosition1[5]);
+    drawPosition2[2] += 2048*(drawPosition2[6]-drawPosition1[6]);
+    float dlugosc = Vec3::distance(drawPosition1, drawPosition2);
+    if(dlugosc < 0.0001f)
+        return false;
+    int someval = (((drawPosition2[2]-drawPosition1[2])+0.00001f)/fabs((drawPosition2[2]-drawPosition1[2])+0.00001f));
+    float rotY = ((float)someval+1.0)*(M_PI/2)+(float)(atan((drawPosition1[0]-drawPosition2[0])/(drawPosition1[2]-drawPosition2[2])));
+    float sinv = (drawPosition1[1]-drawPosition2[1])/(dlugosc);
+    if(sinv > 1.0f)
+        sinv = 1.0f;
+    if(sinv < -1.0f)
+        sinv = -1.0f;
+    float rotX = -(float)asin(sinv);
+    Quat::fill(outQ);
+    Quat::rotateY(outQ, outQ, -rotY+M_PI);
+    Quat::rotateX(outQ, outQ, rotX);
+    return true;
+}
+
+WorldObj* Route::placeObjectInternal(int x, int z, float* p, float* q, float elev, Ref::RefItem* r,
+                                     bool manualPlacement, bool targetAlreadySnapped) {
     if(r == NULL) 
         return NULL;
     Game::check_coords(x, z, p);
@@ -1648,33 +1724,50 @@ WorldObj* Route::placeObject(int x, int z, float* p, float* q, float elev, Ref::
     }
     
     float* tpos = NULL;
-    if(placementStickToTarget){
+    TDB* stickTdb = NULL;
+    float stickTpos[3] = {0, 0, 0};
+    if(placementStickToTarget && !targetAlreadySnapped){
             tpos = new float[3];
             float* playerT = Vec2::fromValues(x, z);
             float* playerT2 = Vec2::fromValues(x, z);
             float tp[3], tp2[3];
-            float tq[4], tq2[3];
+            float tq[4], tq2[4];
             Vec3::copy(tp, p);
             Quat::copy(tq, q);
             Vec3::copy(tp2, p);
             Quat::copy(tq2, q);
             int ok = -1;
             if(placementAutoTargetType == 0) {
-                ok = this->trackDB->findNearestPositionOnTDB(playerT, tp, tq, tpos);
+                ok = this->trackDB->findNearestPositionOnTDB(playerT, tp, tq, stickTpos);
+                if(ok >= 0)
+                    stickTdb = this->trackDB;
             } else if(placementAutoTargetType == 1) {
-                ok = this->roadDB->findNearestPositionOnTDB(playerT, tp, tq, tpos);
+                ok = this->roadDB->findNearestPositionOnTDB(playerT, tp, tq, stickTpos);
+                if(ok >= 0)
+                    stickTdb = this->roadDB;
             } else if(placementAutoTargetType == 2) {
-                ok = this->trackDB->findNearestPositionOnTDB(playerT, tp, tq, tpos);
-                int ok2 = this->roadDB->findNearestPositionOnTDB(playerT2, tp2, tq2, tpos);
+                ok = this->trackDB->findNearestPositionOnTDB(playerT, tp, tq, stickTpos);
+                if(ok >= 0)
+                    stickTdb = this->trackDB;
+                float roadTpos[3];
+                int ok2 = this->roadDB->findNearestPositionOnTDB(playerT2, tp2, tq2, roadTpos);
                 if(ok2 >= 0)
                     if(ok < 0 || ok2 < ok){
                         ok = ok2;
                         Vec3::copy(tp, tp2);
                         Quat::copy(tq, tq2);
                         Vec2::copy(playerT, playerT2);
+                        Vec3::copy(stickTpos, roadTpos);
+                        stickTdb = this->roadDB;
                     }
             }
             if(ok >= 0 && ok <= Game::snapableRadius) {
+                Vec3::copy(tpos, stickTpos);
+                if(manualPlacement && placementAutoTwoPointRot && stickTdb != NULL){
+                    float twoPointQ[4];
+                    if(targetTwoPointRotation(stickTdb, stickTpos, twoPointQ))
+                        Quat::copy(tq, twoPointQ);
+                }
                 Quat::copy(q, tq);
                 if(!snapableOnlyRotation){
                     Vec3::copy(p, tp);
@@ -1683,6 +1776,7 @@ WorldObj* Route::placeObject(int x, int z, float* p, float* q, float elev, Ref::
                 }
             }
     }
+    TDB* itemTdb = NULL;
     if(itemTrackType == 1){
         tpos = new float[3];
         float* playerT = Vec2::fromValues(x, z);
@@ -1690,6 +1784,7 @@ WorldObj* Route::placeObject(int x, int z, float* p, float* q, float elev, Ref::
         if(ok < 0) return NULL;
         x = playerT[0];
         z = playerT[1];
+        itemTdb = this->trackDB;
     }
     if(itemTrackType == 2){
         tpos = new float[3];
@@ -1698,7 +1793,8 @@ WorldObj* Route::placeObject(int x, int z, float* p, float* q, float elev, Ref::
         if(ok < 0) return NULL;
         x = playerT[0];
         z = playerT[1];
-    } 
+        itemTdb = this->roadDB;
+    }
     if(itemTrackType == 3){
         tpos = new float[3];
         float* playerT = Vec2::fromValues(x, z);
@@ -1713,6 +1809,12 @@ WorldObj* Route::placeObject(int x, int z, float* p, float* q, float elev, Ref::
         x = playerT[0];
         z = playerT[1];
         //return NULL;
+    }
+    if((manualPlacement && placementStickToTarget || targetAlreadySnapped)
+            && placementAutoTwoPointRot && placementAutoTargetType != 3 && itemTdb != NULL){
+        float twoPointQ[4];
+        if(targetTwoPointRotation(itemTdb, tpos, twoPointQ))
+            Quat::copy(q, twoPointQ);
     }
 
     Tile *tTile = requestTile(x, z);
@@ -1749,6 +1851,15 @@ WorldObj* Route::placeObject(int x, int z, float* p, float* q, float elev, Ref::
         firstPos[0] -= (x-oldx)*2048;
         firstPos[2] -= (z-oldz)*2048;
         qDebug() <<"2: "<< x <<" "<<z<<" "<<p[0]<<" "<<p[1]<<" "<<p[2]; 
+        tTile = requestTile(x, z);
+        if(tTile == NULL) return NULL;
+        if(tTile->loaded != 1) return NULL;
+    }
+
+    if((manualPlacement && placementStickToTarget || targetAlreadySnapped)
+            && r->type != "trackobj" && r->type != "dyntrack"){
+        applyPlacementOffset(placementAutoTranslationOffset, placementAutoRotationOffset, p, q);
+        Game::check_coords(x, z, p);
         tTile = requestTile(x, z);
         if(tTile == NULL) return NULL;
         if(tTile->loaded != 1) return NULL;
@@ -2194,21 +2305,27 @@ WorldObj* Route::autoPlaceObject(int x, int z, float* p, int mode) {
             Quat::rotateX(quat, quat, -drawPosition1[4]);
         }
         
-        float offset[3];
-        Vec3::copy(offset, placementAutoTranslationOffset);
-        float offsetq[4];
-        Quat::fill(offsetq);
-        Quat::rotateY(offsetq,offsetq,(placementAutoRotationOffset[1]*M_PI)/180);
-        Quat::rotateX(offsetq,offsetq,(placementAutoRotationOffset[0]*M_PI)/180);
-        
-        Vec3::transformQuat(offset, offset, quat);
-        Quat::multiply(quat, quat, offsetq);
-        
-        xyz[0] = drawPosition1[0] + offset[0];
-        xyz[1] = drawPosition1[1] + offset[1];
-        xyz[2] = -drawPosition1[2] + offset[2];      
-        
-        autoPlacementLastPlaced->addObject(placeObject(x, z, (float*) xyz, quat, 0, ref->selected));
+        xyz[0] = drawPosition1[0];
+        xyz[1] = drawPosition1[1];
+        xyz[2] = -drawPosition1[2];
+        if(Game::manualPlacementOffsets){
+            // Already snapped here: placeObject applies the two-point rotation
+            // and the offsets after its own snapping, without snapping back.
+            autoPlacementLastPlaced->addObject(placeObjectInternal(x, z, (float*) xyz, quat, 0, ref->selected, false, true));
+        } else {
+            float offset[3];
+            Vec3::copy(offset, placementAutoTranslationOffset);
+            float offsetq[4];
+            Quat::fill(offsetq);
+            Quat::rotateY(offsetq,offsetq,(placementAutoRotationOffset[1]*M_PI)/180);
+            Quat::rotateX(offsetq,offsetq,(placementAutoRotationOffset[0]*M_PI)/180);
+            Vec3::transformQuat(offset, offset, quat);
+            Quat::multiply(quat, quat, offsetq);
+            xyz[0] += offset[0];
+            xyz[1] += offset[1];
+            xyz[2] += offset[2];
+            autoPlacementLastPlaced->addObject(placeObject(x, z, (float*) xyz, quat, 0, ref->selected));
+        }
     }
 
     return autoPlacementLastPlaced;

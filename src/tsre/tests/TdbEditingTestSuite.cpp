@@ -415,6 +415,34 @@ int TsreTests::runTdbEditingSuite() {
             check(received == vector && changes.nodes.count(vector) && changes.nodes.size() == 1,
                   "a received node is recorded", road);
         }
+        {
+            // A section in tile (0, 0) that runs across the border into tile
+            // (1, 0): the nearest point returned to a pointer in the next tile
+            // is in that tile's frame, not past this tile's border.
+            Fixture f(road);
+            f.db.loaded = true;
+            float start[3] = {1022.0f, 0.0f, 0.0f};
+            float frame[3] = {0.0f, float(M_PI) / 2, 0.0f};
+            int ends[2] = {0, 1};
+            f.db.newTrack(0, 0, start, frame, ends, 20, 10, 900);
+            int vector = 0;
+            for(const auto &entry : f.db.trackNodes) {
+                if(entry.second && entry.second->typ == 1 && entry.second->iTrv > 0
+                        && entry.second->trVectorSection[0].worldObjectId == 900)
+                    vector = entry.first;
+            }
+            float draw[7] = {};
+            bool crosses = vector != 0
+                    && f.db.getDrawPositionOnTrNode(draw, vector, 5.0f)
+                    && std::fabs(draw[0]) > 1024.0f;
+            float posT[2] = {1.0f, 0.0f};
+            float pos[3] = {-1021.0f, 0.0f, 0.0f};
+            int found = crosses ? f.db.findNearestPositionOnTDB(posT, pos, NULL, NULL) : -1;
+            check(crosses && found >= 0 && posT[0] == 1.0f && posT[1] == 0.0f
+                    && pos[0] >= -1024.0f && pos[0] < 1024.0f
+                    && std::fabs(pos[0] + 1021.0f) < 1.0f,
+                  "nearest point across a tile border uses the point's tile frame", road);
+        }
     }
     qInfo() << "[tests:tdb-editing] passed=" << passed << "failed=" << failed;
     return failed ? 1 : 0;

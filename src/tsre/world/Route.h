@@ -181,6 +181,16 @@ public:
     WorldObj* placeObject(int x, int z, float* p);
     WorldObj* placeObject(int x, int z, float* p, float* q, float elev = 0);
     WorldObj* placeObject(int x, int z, float* p, float* q, float elev, Ref::RefItem* r);
+    // Manual placement (Place tool): with Stick To Target on, uses the Auto
+    // Placement Rotation Type, Translate Offset and Rotate Offset too.
+    WorldObj* placeObjectManual(int x, int z, float* p, float* q, float elev = 0);
+    WorldObj* placeObjectManual(int x, int z, float* p, float* q, float elev, Ref::RefItem* r);
+    // Rotation of a target at tpos by Two Point Rotation (span placementAutoLength).
+    bool targetTwoPointRotation(TDB* tdb, const float* tpos, float* outQ);
+    // Applies Translate Offset and Rotate Offset (degrees X, Y, Z) to a pose
+    // in placeObject's tile coordinates: translation in the pose's frame, then
+    // the rotation offset.
+    static void applyPlacementOffset(const float* translationOffset, const float* rotationOffsetDeg, float* p, float* q);
     WorldObj* autoPlaceObject(int x, int z, float* p, int mode);
     void replaceWorldObjPointer(WorldObj* o, WorldObj* n);
     void autoPlacementDeleteLast();
@@ -235,6 +245,8 @@ protected:
     QString routeName;
     
     void loadTrk();
+    WorldObj* placeObjectInternal(int x, int z, float* p, float* q, float elev, Ref::RefItem* r,
+                                  bool manualPlacement, bool targetAlreadySnapped);
     TDB *trackDB = NULL;
     TDB *roadDB = NULL; 
     QMap<QString, Coords*> mkrList;

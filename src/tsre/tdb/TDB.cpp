@@ -2735,6 +2735,10 @@ int TDB::findNearestPositionOnTDB(float* posT, float* pos, float * q, float* tpo
     pos[2] = -best[2];
     posT[0] = best[5];
     posT[1] = -best[6];
+    // The draw position is in the section's tile frame, which can pass the
+    // tile border when the section crosses into the next tile: return the
+    // tile holding the point and its position in that tile.
+    Game::check_coords(posT[0], posT[1], pos);
     if(q != NULL){
         q[0] = 0; q[1] = 0; q[2] = 0; q[3] = 1;
         Quat::rotateY(q, q, best[3]);

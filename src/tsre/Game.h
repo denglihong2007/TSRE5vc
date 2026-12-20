@@ -128,6 +128,7 @@ public:
     static bool warningBox;
     static bool viewPointer3d;
     static bool leaveTrackShapeAfterDelete;
+    static bool manualPlacementOffsets;
     static bool renderTrItems;
     // Walk areas of stations near the camera (task humans 04): View > Walk
     // Areas; TSRE_WALK_AREAS=1 starts with them shown.
