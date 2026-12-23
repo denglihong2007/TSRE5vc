@@ -20348,5 +20348,57 @@ Choose action:</translation>
         <source>lon</source>
         <translation>lon</translation>
     </message>
+    <message id="route.editor.route.editor.glwidget.action.create.group">
+        <source>&amp;Create Group...</source>
+        <translation>&amp;Create Group...</translation>
+    </message>
+    <message id="route.editor.route.editor.window.action.create.group">
+        <source>&amp;Create Group...</source>
+        <translation>&amp;Create Group...</translation>
+    </message>
+    <message id="route.editor.obj.tools.item.groups">
+        <source>Groups</source>
+        <translation>Groups</translation>
+    </message>
+    <message id="route.editor.group.dialog.title">
+        <source>Create Group</source>
+        <translation>Create Group</translation>
+    </message>
+    <message id="route.editor.group.message.select.models">
+        <source>Select at least two models to create a group.</source>
+        <translation>Select at least two models to create a group.</translation>
+    </message>
+    <message id="route.editor.group.message.unsupported">
+        <source>Only static scenery models can be grouped. Unsupported object: %1</source>
+        <translation>Only static scenery models can be grouped. Unsupported object: %1</translation>
+    </message>
+    <message id="route.editor.group.dialog.name.label">
+        <source>Group name:</source>
+        <translation>Group name:</translation>
+    </message>
+    <message id="route.editor.group.message.empty.name">
+        <source>The group name cannot be empty.</source>
+        <translation>The group name cannot be empty.</translation>
+    </message>
+    <message id="route.editor.group.message.overwrite">
+        <source>Group "%1" already exists. Replace it?</source>
+        <translation>Group "%1" already exists. Replace it?</translation>
+    </message>
+    <message id="route.editor.group.message.save.failed">
+        <source>Could not save the group. %1</source>
+        <translation>Could not save the group. %1</translation>
+    </message>
+    <message id="route.editor.group.place.title">
+        <source>Place Group</source>
+        <translation>Place Group</translation>
+    </message>
+    <message id="route.editor.group.message.load.failed">
+        <source>Could not load the group. %1</source>
+        <translation>Could not load the group. %1</translation>
+    </message>
+    <message id="route.editor.group.message.place.failed">
+        <source>Could not place the group. %1</source>
+        <translation>Could not place the group. %1</translation>
+    </message>
 </context>
 </TS>

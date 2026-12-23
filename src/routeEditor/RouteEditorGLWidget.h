@@ -352,6 +352,7 @@ public slots:
     
     void editCopy();
     void editPaste();
+    void createGroupFromSelection();
     void editSelect();
     void editFind1x1();
     void editFind3x3();
@@ -411,6 +412,7 @@ signals:
     void showWindow();
     void routeLoaded(Route * a);
     void itemSelected(Ref::RefItem* pointer);
+    void refreshGroupLists();
     void naviInfo(int all, int hidden);
     // Sun and moon at the camera (true bearing); NaN where unknown (no
     // moon, or no sun bearing, without time of day).
@@ -657,6 +659,7 @@ private:
     bool placeContinuousFlex(float *rotation) override;
     bool placeContinuousRulerPoint(const float *rotation) override;
     void startTelepole(TelepoleObj *telepole) override { beginLiveTelepole(telepole); }
+    void placeSelectedGroup() override;
     void activateTool(const QString &id) override { enableTool(id); }
     void setMapMeasurement(const MapGroundPoint &from, const MapGroundPoint &to) override;
     void clearMapMeasurement() override;

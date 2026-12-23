@@ -382,6 +382,11 @@ RouteEditorWindow::RouteEditorWindow() {
     pasteAction->setShortcut(QKeySequence("Ctrl+V"));
     QObject::connect(pasteAction, SIGNAL(triggered()), glWidget, SLOT(editPaste()));
     editMenu->addAction(pasteAction);
+    QAction *createGroupAction = new QAction(
+        //% "&Create Group..."
+        qtTrId("route.editor.route.editor.window.action.create.group"), this);
+    QObject::connect(createGroupAction, SIGNAL(triggered()), glWidget, SLOT(createGroupFromSelection()));
+    editMenu->addAction(createGroupAction);
     editMenu->addSeparator();
     selectAction = new QAction(
         //% "&Select Tool"
@@ -1069,6 +1074,8 @@ RouteEditorWindow::RouteEditorWindow() {
     
     QObject::connect(glWidget, SIGNAL(refreshObjLists()),
                       objTools, SLOT(refreshObjLists()));
+    QObject::connect(glWidget, SIGNAL(refreshGroupLists()),
+                      objTools, SLOT(refreshGroupLists()));
     
     if(Game::serverClient != NULL)
         QObject::connect(Game::serverClient, SIGNAL(refreshObjLists()),

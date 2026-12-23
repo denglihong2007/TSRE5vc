@@ -54,6 +54,7 @@
 #include <routeEditor/TrkWindow.h>
 #include <tsre/world/objects/PlatformObj.h>
 #include <tsre/world/objects/GroupObj.h>
+#include <tsre/world/objects/ObjectGroup.h>
 #include <tsre/Undo.h>
 #include <tsre/trains/Activity.h>
 #include <tsre/trains/Eng.h>
@@ -1646,6 +1647,85 @@ WorldObj* Route::placeObjectManual(int x, int z, float* p, float* q, float elev,
     return placeObjectInternal(x, z, p, q, elev, r, Game::manualPlacementOffsets, false);
 }
 
+WorldObj* Route::placeObjectExact(int x, int z, float* p, float* q, float elev, Ref::RefItem* r) {
+    return placeObjectInternal(x, z, p, q, elev, r, false, false, true);
+}
+
+QVector<WorldObj*> Route::placeGroupObject(int x, int z, float* p, float* q, float elev,
+        const ObjectGroup &group, QString *error) {
+    QVector<WorldObj*> placed;
+    if (group.members.isEmpty()) {
+        if (error != nullptr)
+            *error = QStringLiteral("The group has no members.");
+        return placed;
+    }
+
+    auto memberRef = [](const ObjectGroup::Member &member) {
+        Ref::RefItem item;
+        item.type = member.type;
+        item.filename.push_back(member.fileName);
+        item.staticFlags = member.staticFlags;
+        return item;
+    };
+    auto applyMemberProperties = [](WorldObj *obj, const ObjectGroup::Member &member) {
+        obj->staticDetailLevel = member.staticDetailLevel;
+        obj->vDbId = member.vDbId;
+        obj->tsreLightRange = member.tsreLightRange;
+        obj->tsreLightSchedule = member.tsreLightSchedule;
+        obj->tsreRepaint = member.tsreRepaint;
+        obj->tsreWalk = member.tsreWalk;
+        obj->tsreCollision = member.tsreCollision;
+        obj->collideFlags = member.collideFlags;
+        obj->collideFunction = member.collideFunction;
+        obj->setModified();
+    };
+
+    Ref::RefItem anchorRef = memberRef(group.members[0]);
+    float placementPos[3] = {p[0], p[1], p[2]};
+    float placementQ[4] = {q[0], q[1], q[2], q[3]};
+    WorldObj *anchor = placeObjectManual(x, z, placementPos, placementQ, elev, &anchorRef);
+    if (anchor == NULL) {
+        if (error != nullptr)
+            *error = QStringLiteral("The group's anchor model could not be placed.");
+        return placed;
+    }
+    applyMemberProperties(anchor, group.members[0]);
+    placed.push_back(anchor);
+
+    const double anchorWorld[3] = {
+        double(anchor->x) * 2048.0 + anchor->position[0],
+        double(anchor->position[1]),
+        double(anchor->y) * 2048.0 + anchor->position[2]};
+    for (int i = 1; i < group.members.size(); ++i) {
+        const ObjectGroup::Member &member = group.members[i];
+        double world[3];
+        float worldQ[4];
+        ObjectGroup::worldFromRelative(member.position, member.qDirection,
+                                       anchorWorld, anchor->qDirection, world, worldQ);
+        int tx = anchor->x;
+        int tz = anchor->y;
+        float localInternal[3] = {
+            float(world[0] - double(tx) * 2048.0),
+            float(world[1]),
+            float(world[2] - double(tz) * 2048.0)};
+        Game::check_coords(tx, tz, localInternal);
+        // Tile::placeObject flips z in initPQ and StaticObj::load flips it
+        // back, so the placed object's internal pose equals the pose passed in.
+        float memberPos[3] = {localInternal[0], localInternal[1], localInternal[2]};
+        float memberQ[4] = {worldQ[0], worldQ[1], worldQ[2], worldQ[3]};
+        Ref::RefItem ref = memberRef(member);
+        WorldObj *obj = placeObjectExact(tx, tz, memberPos, memberQ, 0, &ref);
+        if (obj == NULL) {
+            qWarning() << "Object group: could not place member" << member.type << member.fileName
+                       << "at tile" << tx << tz;
+            continue;
+        }
+        applyMemberProperties(obj, member);
+        placed.push_back(obj);
+    }
+    return placed;
+}
+
 void Route::applyPlacementOffset(const float* translationOffset, const float* rotationOffsetDeg, float* p, float* q) {
     float offset[3];
     Vec3::copy(offset, translationOffset);
@@ -1695,8 +1775,9 @@ bool Route::targetTwoPointRotation(TDB* tdb, const float* tpos, float* outQ) {
     float dlugosc = Vec3::distance(drawPosition1, drawPosition2);
     if(dlugosc < 0.0001f)
         return false;
-    int someval = (((drawPosition2[2]-drawPosition1[2])+0.00001f)/fabs((drawPosition2[2]-drawPosition1[2])+0.00001f));
-    float rotY = ((float)someval+1.0)*(M_PI/2)+(float)(atan((drawPosition1[0]-drawPosition2[0])/(drawPosition1[2]-drawPosition2[2])));
+    const float dx = drawPosition2[0] - drawPosition1[0];
+    const float dz = drawPosition2[2] - drawPosition1[2];
+    const float rotY = (float)std::atan2(-dx, dz);
     float sinv = (drawPosition1[1]-drawPosition2[1])/(dlugosc);
     if(sinv > 1.0f)
         sinv = 1.0f;
@@ -1704,13 +1785,14 @@ bool Route::targetTwoPointRotation(TDB* tdb, const float* tpos, float* outQ) {
         sinv = -1.0f;
     float rotX = -(float)asin(sinv);
     Quat::fill(outQ);
-    Quat::rotateY(outQ, outQ, -rotY+M_PI);
+    Quat::rotateY(outQ, outQ, rotY);
     Quat::rotateX(outQ, outQ, rotX);
     return true;
 }
 
 WorldObj* Route::placeObjectInternal(int x, int z, float* p, float* q, float elev, Ref::RefItem* r,
-                                     bool manualPlacement, bool targetAlreadySnapped) {
+                                     bool manualPlacement, bool targetAlreadySnapped,
+                                     bool exactPlacement) {
     if(r == NULL) 
         return NULL;
     Game::check_coords(x, z, p);
@@ -1726,7 +1808,7 @@ WorldObj* Route::placeObjectInternal(int x, int z, float* p, float* q, float ele
     float* tpos = NULL;
     TDB* stickTdb = NULL;
     float stickTpos[3] = {0, 0, 0};
-    if(placementStickToTarget && !targetAlreadySnapped){
+    if(placementStickToTarget && !targetAlreadySnapped && !exactPlacement){
             tpos = new float[3];
             float* playerT = Vec2::fromValues(x, z);
             float* playerT2 = Vec2::fromValues(x, z);
@@ -1937,7 +2019,10 @@ void Route::dragWorldObject(WorldObj* obj, int x, int z, float* pos){
     if(tTile->loaded != 1) return;
     int snapableSide = -1;
     float q[4];
-    Quat::copy(q, obj->qDirection);
+    if(obj->typeID == obj->groupobject)
+        Quat::copy(q, ((GroupObj*)obj)->getQuatRotation());
+    else
+        Quat::copy(q, obj->qDirection);
     bool snappedToTarget = false;
     TDB* stickTdb = NULL;
     float stickTpos[3] = {0, 0, 0};
@@ -2001,8 +2086,25 @@ void Route::dragWorldObject(WorldObj* obj, int x, int z, float* pos){
     };
 
     if(obj->typeID == obj->groupobject){
-        obj->setPosition(x, z, tpos);
-        obj->setMartix();
+        GroupObj* group = (GroupObj*)obj;
+        if(!snappedToTarget && placementStickToTarget && placementAutoTargetType == 3){
+            snapableSide = tTile->getNearestSnapablePosition(tpos, q, obj->UiD);
+            snappedToTarget = snapableSide >= 0;
+        }
+        if(snappedToTarget){
+            applyManualOffset();
+            group->setQdirection(q);
+        }
+        group->setPosition(x, z, tpos);
+        for(WorldObj* member : group->objects){
+            if(member == NULL)
+                continue;
+            int tx = member->x;
+            int tz = member->y;
+            Game::check_coords(tx, tz, member->position);
+            moveWorldObjToTile(tx, tz, member);
+        }
+        group->setMartix();
         return;
     }
 
@@ -2316,18 +2418,19 @@ WorldObj* Route::autoPlaceObject(int x, int z, float* p, int mode) {
         drawPosition2[2] += 2048*(drawPosition2[6]-drawPosition1[6]);
         float dlugosc = Vec3::distance(drawPosition1, drawPosition2);
 
-        int someval = (((drawPosition2[2]-drawPosition1[2])+0.00001f)/fabs((drawPosition2[2]-drawPosition1[2])+0.00001f));
-        float rotY = ((float)someval+1.0)*(M_PI/2)+(float)(atan((drawPosition1[0]-drawPosition2[0])/(drawPosition1[2]-drawPosition2[2]))); 
+        const float dx = drawPosition2[0] - drawPosition1[0];
+        const float dz = drawPosition2[2] - drawPosition1[2];
+        const float rotY = (float)std::atan2(-dx, dz);
         float sinv = (drawPosition1[1]-drawPosition2[1])/(dlugosc);
         if(sinv > 1.0f)
             sinv = 1.0f;
         if(sinv < -1.0f)
             sinv = -1.0f;
-        float rotX = -(float)asin(sinv); 
+        float rotX = -(float)asin(sinv);
 
         if(placementAutoTwoPointRot){
             Quat::fill(quat);
-            Quat::rotateY(quat, quat, -rotY+M_PI);
+            Quat::rotateY(quat, quat, rotY);
             Quat::rotateX(quat, quat, rotX);
         }else {
             Quat::fill(quat);

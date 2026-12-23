@@ -23,6 +23,7 @@
 #include <tsre/tdb/TRitem.h>
 #include <tsre/trains/ActivityNotifier.h>
 #include <tsre/world/Route.h>
+#include <tsre/world/objects/ObjectGroup.h>
 #include <tsre/world/objects/TelepoleObj.h>
 #include <tsre/world/objects/WorldObj.h>
 
@@ -391,6 +392,11 @@ public:
         releasePrevious(ctx);
         Undo::StateBeginIfNotExist();
         ctx.rememberPlacement();
+        if (ctx.currentRoute() != nullptr && ctx.currentRoute()->ref != nullptr
+                && ObjectGroup::isGroupItem(ctx.currentRoute()->ref->selected)) {
+            ctx.placeSelectedGroup();
+            return true;
+        }
         float *rotation = Quat::create();
         Quat::copy(rotation, ctx.placementRotation());
         WorldObj *placed = ctx.currentRoute()->placeObjectManual(ctx.tileX(), ctx.tileZ(), ctx.pointer(),

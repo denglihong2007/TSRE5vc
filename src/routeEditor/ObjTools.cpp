@@ -17,6 +17,7 @@
 #include <tsre/tdb/SigCfg.h>
 #include <tsre/tdb/SignalShape.h>
 #include <tsre/world/objects/ForestObj.h>
+#include <tsre/world/objects/ObjectGroup.h>
 #include <tsre/world/objects/DynTrackObj.h>
 #include <tsre/tdb/SpeedPost.h>
 #include <tsre/tdb/SpeedPostDAT.h>
@@ -478,7 +479,7 @@ void ObjTools::updateRecentItemsLimit(){
 void ObjTools::refreshObjLists(){
     if(route == NULL)
         return;
-    
+
     refList.clear();
     lastItems.clear();
     refClass.clear();
@@ -487,12 +488,58 @@ void ObjTools::refreshObjLists(){
     refOther.clear();
     lastItemsPtr.clear();
     currentItemList.clear();
-    
+
     routeLoaded(route);
+}
+
+void ObjTools::refreshGroupLists(){
+    if(route == NULL || route->ref == NULL)
+        return;
+    QVector<Ref::RefItem*> oldItems;
+    if(route->ref->refItems.contains(QStringLiteral("#TSRE#groups")))
+        for(Ref::RefItem &item : route->ref->refItems[QStringLiteral("#TSRE#groups")])
+            oldItems.push_back(&item);
+    const bool selectedWasGroup = oldItems.contains(route->ref->selected);
+    if(selectedWasGroup)
+        route->ref->selected = NULL;
+
+    route->ref->refItems.remove(QStringLiteral("#TSRE#groups"));
+    const QStringList groupNames = ObjectGroup::listNames();
+    for(const QString &groupName : groupNames)
+        route->ref->refItems[QStringLiteral("#TSRE#groups")].push_back(
+                ObjectGroup::groupRefItem(groupName));
+
+    // Recent items may point into the replaced group vector.
+    lastItems.clear();
+    lastItemsPtr.clear();
+
+    const bool showingGroups = refOther.currentData().toString() == QStringLiteral("groups")
+            || selectedWasGroup;
+    const int entry = refOther.findData(QStringLiteral("groups"));
+    if(!groupNames.isEmpty()){
+        if(entry < 0)
+            refOther.addItem(
+                //% "Groups"
+                qtTrId("route.editor.obj.tools.item.groups"), "groups");
+    } else if(entry >= 0) {
+        refOther.removeItem(entry);
+    }
+    if(showingGroups && !groupNames.isEmpty()){
+        const int groupsEntry = refOther.findData(QStringLiteral("groups"));
+        refOther.blockSignals(true);
+        refOther.setCurrentIndex(groupsEntry);
+        refOther.blockSignals(false);
+        refOtherSelected(QStringLiteral("groups"));
+    } else if(showingGroups){
+        refList.clear();
+        currentItemList.clear();
+    }
 }
 
 void ObjTools::routeLoaded(Route* a){
     this->route = a;
+    if(route != NULL && route->ref != NULL)
+        route->ref->refItems.remove(QStringLiteral("#TSRE#groups"));
     // A next route's lists alone (task editor 10); the recent items were
     // the last route's references.
     for (QComboBox *box : {&refClass, &refTrack, &refRoad, &refOther}) {
@@ -698,6 +745,12 @@ void ObjTools::routeLoaded(Route* a){
     item.clas = "tsre tools";
     item.type = "ruler";
     route->ref->refItems[QString("#TSRE#")+"tsre tools"].push_back(item);
+
+    // Saved object groups from the software directory's groups/ folder.
+    const QStringList groupNames = ObjectGroup::listNames();
+    for (const QString &groupName : groupNames)
+        route->ref->refItems[QString("#TSRE#groups")].push_back(
+                ObjectGroup::groupRefItem(groupName));
     
     refOther.addItem(
         //% "Signals"
@@ -730,6 +783,10 @@ void ObjTools::routeLoaded(Route* a){
     refOther.addItem(
         //% "TSRE Tools"
         qtTrId("route.editor.obj.tools.item.tsre.tools"), "tsre tools");
+    if(!groupNames.isEmpty())
+        refOther.addItem(
+            //% "Groups"
+            qtTrId("route.editor.obj.tools.item.groups"), "groups");
     refOther.setMaxVisibleItems(35);
 }
 
@@ -1220,9 +1277,12 @@ void ObjTools::autoPlacementDeleteLastEnabled(){
 void ObjTools::itemSelected(Ref::RefItem* item){
     ToolButtons::setAvailable(buttonTools["autoPlaceSimpleTool"],
             item != nullptr
+            && !ObjectGroup::isGroupItem(item)
             && item->type.compare("telepole", Qt::CaseInsensitive) != 0);
     QString text;
-    if(item->description.length() > 1) 
+    if(item->description.length() > 1)
+        text = item->description;
+    else if(ObjectGroup::isGroupItem(item) && !item->description.isEmpty())
         text = item->description;
     else if (item->getShapeName().length() > 1)
         text = item->getShapeName();

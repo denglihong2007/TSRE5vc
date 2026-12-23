@@ -20324,5 +20324,57 @@ Choose action:</source>
         <source>Geometry compression: meshoptimizer © 2016-2026 Arseny Kapoulkine, &lt;a href="meshoptimizer"&gt;MIT licence&lt;/a&gt;.</source>
         <translation>几何压缩：meshoptimizer © 2016-2026 Arseny Kapoulkine，&lt;a href="meshoptimizer"&gt;MIT 许可证&lt;/a&gt;。</translation>
     </message>
+    <message id="route.editor.route.editor.glwidget.action.create.group">
+        <source>&amp;Create Group...</source>
+        <translation>创建组合(&amp;C)...</translation>
+    </message>
+    <message id="route.editor.route.editor.window.action.create.group">
+        <source>&amp;Create Group...</source>
+        <translation>创建组合(&amp;C)...</translation>
+    </message>
+    <message id="route.editor.obj.tools.item.groups">
+        <source>Groups</source>
+        <translation>组合</translation>
+    </message>
+    <message id="route.editor.group.dialog.title">
+        <source>Create Group</source>
+        <translation>创建组合</translation>
+    </message>
+    <message id="route.editor.group.message.select.models">
+        <source>Select at least two models to create a group.</source>
+        <translation>请至少选择两个模型来创建组合。</translation>
+    </message>
+    <message id="route.editor.group.message.unsupported">
+        <source>Only static scenery models can be grouped. Unsupported object: %1</source>
+        <translation>只有静态景物模型可以加入组合。不支持的对象：%1</translation>
+    </message>
+    <message id="route.editor.group.dialog.name.label">
+        <source>Group name:</source>
+        <translation>组合名称：</translation>
+    </message>
+    <message id="route.editor.group.message.empty.name">
+        <source>The group name cannot be empty.</source>
+        <translation>组合名称不能为空。</translation>
+    </message>
+    <message id="route.editor.group.message.overwrite">
+        <source>Group "%1" already exists. Replace it?</source>
+        <translation>组合“%1”已存在，是否替换？</translation>
+    </message>
+    <message id="route.editor.group.message.save.failed">
+        <source>Could not save the group. %1</source>
+        <translation>无法保存组合。%1</translation>
+    </message>
+    <message id="route.editor.group.place.title">
+        <source>Place Group</source>
+        <translation>放置组合</translation>
+    </message>
+    <message id="route.editor.group.message.load.failed">
+        <source>Could not load the group. %1</source>
+        <translation>无法加载组合。%1</translation>
+    </message>
+    <message id="route.editor.group.message.place.failed">
+        <source>Could not place the group. %1</source>
+        <translation>无法放置组合。%1</translation>
+    </message>
 </context>
 </TS>

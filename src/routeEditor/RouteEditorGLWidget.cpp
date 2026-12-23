@@ -10,6 +10,8 @@
 
 #include <tsre/world/RouteSwitch.h>
 #include <tsre/world/objects/GroupObj.h>
+#include <tsre/world/objects/ObjectGroup.h>
+#include <QInputDialog>
 #include "RouteEditorGLWidget.h"
 #include "LookPointer.h"
 #include <tsre/renderer/FrameLog.h>
@@ -8713,6 +8715,106 @@ void RouteEditorGLWidget::editSelect() {
     enableTool("selectTool");
 }
 
+void RouteEditorGLWidget::createGroupFromSelection() {
+    //% "Create Group"
+    const QString title = qtTrId("route.editor.group.dialog.title");
+    if (selectedObj == NULL || selectedObj->typeObj != GameObj::worldobj
+            || ((WorldObj*)selectedObj)->typeID != WorldObj::groupobject) {
+        QMessageBox::information(this, title,
+                //% "Select at least two models to create a group."
+                qtTrId("route.editor.group.message.select.models"));
+        return;
+    }
+    GroupObj *gobj = (GroupObj*)selectedObj;
+    QVector<WorldObj*> members;
+    WorldObj *anchor = NULL;
+    for (WorldObj *obj : gobj->objects) {
+        if (obj == NULL)
+            continue;
+        if (!ObjectGroup::isGroupable(obj)) {
+            QMessageBox::warning(this, title,
+                                 //% "Only static scenery models can be grouped. Unsupported object: %1"
+                                 qtTrId("route.editor.group.message.unsupported")
+                                 .arg(obj->getName()));
+            return;
+        }
+        members.push_back(obj);
+        anchor = obj;
+    }
+    if (members.size() < 2 || anchor == NULL) {
+        QMessageBox::information(this, title,
+                //% "Select at least two models to create a group."
+                qtTrId("route.editor.group.message.select.models"));
+        return;
+    }
+    QString suggested = QFileInfo(anchor->fileName).completeBaseName();
+    if (suggested.isEmpty())
+        suggested = QStringLiteral("Group");
+    bool ok = false;
+    const QString input = QInputDialog::getText(this, title,
+            //% "Group name:"
+            qtTrId("route.editor.group.dialog.name.label"), QLineEdit::Normal,
+            suggested, &ok);
+    if (!ok)
+        return;
+    const QString name = ObjectGroup::sanitizeName(input);
+    if (name.isEmpty()) {
+        QMessageBox::warning(this, title,
+                //% "The group name cannot be empty."
+                qtTrId("route.editor.group.message.empty.name"));
+        return;
+    }
+    if (ObjectGroup::exists(name)) {
+        const QMessageBox::StandardButton answer = QMessageBox::question(
+                this, title,
+                //% "Group \"%1\" already exists. Replace it?"
+                qtTrId("route.editor.group.message.overwrite").arg(name),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (answer != QMessageBox::Yes)
+            return;
+    }
+    QString error;
+    if (!ObjectGroup::save(name, members, anchor, &error)) {
+        QMessageBox::warning(this, title,
+                             //% "Could not save the group. %1"
+                             qtTrId("route.editor.group.message.save.failed").arg(error));
+        return;
+    }
+    emit refreshGroupLists();
+}
+
+void RouteEditorGLWidget::placeSelectedGroup() {
+    if (route == NULL || route->ref == NULL || route->ref->selected == NULL)
+        return;
+    ObjectGroup group;
+    QString error;
+    if (!ObjectGroup::loadItem(route->ref->selected, &group, &error)) {
+        QMessageBox::warning(this,
+                //% "Place Group"
+                qtTrId("route.editor.group.place.title"),
+                //% "Could not load the group. %1"
+                qtTrId("route.editor.group.message.load.failed").arg(error));
+        return;
+    }
+    QVector<WorldObj*> placed = route->placeGroupObject(tileX(), tileZ(), aktPointerPos,
+            placeRot, placeElev, group, &error);
+    if (placed.isEmpty()) {
+        QMessageBox::warning(this,
+                //% "Place Group"
+                qtTrId("route.editor.group.place.title"),
+                //% "Could not place the group. %1"
+                qtTrId("route.editor.group.message.place.failed").arg(error));
+        return;
+    }
+    if (selectedObj != NULL)
+        selectedObj->unselect();
+    groupObj->clear();
+    for (WorldObj *member : placed)
+        groupObj->addObject(member);
+    groupObj->select();
+    setSelectedObj(groupObj);
+}
+
 void RouteEditorGLWidget::selectToolresetMoveStep(){
     Game::DefaultMoveStep = defaultMoveStep;
     moveStep = defaultMoveStep;
@@ -8899,6 +9001,12 @@ void RouteEditorGLWidget::showContextMenu(const QPoint & point) {
             qtTrId("route.editor.route.editor.glwidget.action.pick.elevation.for.placement"));
         QObject::connect(defaultMenuActions["pickObjElev"], SIGNAL(triggered()), this, SLOT(pickObjRotElevForPlacement()));
     }
+    if(defaultMenuActions["createGroup"] == NULL){
+        defaultMenuActions["createGroup"] = new QAction(
+            //% "&Create Group..."
+            qtTrId("route.editor.route.editor.glwidget.action.create.group"));
+        QObject::connect(defaultMenuActions["createGroup"], SIGNAL(triggered()), this, SLOT(createGroupFromSelection()));
+    }
     
     QMenu menu;
     QString menuStyle = QString(
@@ -8911,7 +9019,14 @@ void RouteEditorGLWidget::showContextMenu(const QPoint & point) {
         menu.addSection(qtTrId("route.editor.context.object").arg(
                             selectedObj->getName()));
         selectedObj->pushContextMenuActions(&menu);
-        
+
+        if(selectedObj->typeObj == selectedObj->worldobj
+                && ((WorldObj*)selectedObj)->typeID == WorldObj::groupobject){
+            QAction *createGroup = defaultMenuActions["createGroup"];
+            createGroup->setEnabled(((GroupObj*)selectedObj)->count() >= 2);
+            menu.addAction(createGroup);
+        }
+
         if(selectedObj->typeObj == selectedObj->worldobj){
             menu.addAction(defaultMenuActions["setTerrToObj"]);
             menu.addAction(defaultMenuActions["setPosToTerr"]);

@@ -13,6 +13,15 @@
 #include <tsre/world/Route.h>
 #include <cmath>
 
+namespace {
+void relativeOffset(const WorldObj* obj, int anchorX, int anchorZ,
+                    const float anchorPos[3], float out[3]){
+    out[0] = float(obj->x - anchorX) * 2048.0f + (obj->position[0] - anchorPos[0]);
+    out[1] = obj->position[1] - anchorPos[1];
+    out[2] = float(obj->y - anchorZ) * 2048.0f + (obj->position[2] - anchorPos[2]);
+}
+}
+
 GroupObj::GroupObj() {
     this->typeID = WorldObj::groupobject;
     this->type = "groupobject";
@@ -131,7 +140,7 @@ void GroupObj::addObject(WorldObj* obj){
     if(pivot.set == -1){
         Vec3::copy((float*)pivot.position,(float*)obj->position);
         Vec3::copy((float*)pivot.qDirection,(float*)obj->qDirection);
-        pivot.set = this->objects.size()-1;
+        pivot.set = this->objects.size();
         pivot.x = obj->x;
         pivot.z = obj->y;
     }
@@ -272,28 +281,41 @@ void GroupObj::rotate(float x, float y, float z){
             this->objects[i]->rotate(x, y, z);
         }
     } else {
-        float tp[3];
-        float tpos[3];
-        int pid = 0;
-        if (pivot.set == -2 ) {
-            Vec3::copy(tp, pivot.position);
+        if(objects.size() == 0)
+            return;
+        int anchorX = 0;
+        int anchorZ = 0;
+        float anchorPos[3];
+        if (pivot.set == -2) {
+            anchorX = pivot.x;
+            anchorZ = pivot.z;
+            Vec3::copy(anchorPos, pivot.position);
         } else {
-            pid = pivot.set;
-            if(pid < 0 ||pid >= objects.size())
+            int pid = pivot.set;
+            if(pid < 0 || pid >= objects.size())
                 pid = 0;
-            Vec3::copy(tp, objects[pid]->position);
-        }  
-        float* q = Quat::create();
+            anchorX = objects[pid]->x;
+            anchorZ = objects[pid]->y;
+            Vec3::copy(anchorPos, objects[pid]->position);
+        }
+        float q[4];
+        Quat::fill(q);
+        if(y != 0) Quat::rotateY(q, q, y);
+        if(x != 0) Quat::rotateX(q, q, x);
+        if(z != 0) Quat::rotateZ(q, q, z);
         for(int i = 0; i < this->objects.size(); i++){
-            this->objects[i]->rotate(-x, y, z);
-            Vec3::sub(tpos, tp, objects[i]->position);
-            Quat::fill(q);
-            Quat::rotateY(q, q, y);
-            Quat::rotateX(q, q, x);
-            Quat::rotateZ(q, q, z);
-            Vec3::transformQuat(tpos, tpos, q);
-            this->objects[i]->setPosition(tp);
-            this->objects[i]->translate(-tpos[0], -tpos[1], -tpos[2]);
+            WorldObj* obj = this->objects[i];
+            if(obj == NULL)
+                continue;
+            float offset[3];
+            float rotatedOffset[3];
+            float newLocal[3];
+            relativeOffset(obj, anchorX, anchorZ, anchorPos, offset);
+            Vec3::transformQuat(rotatedOffset, offset, q);
+            Vec3::add(newLocal, anchorPos, rotatedOffset);
+            obj->rotate(-x, y, z);
+            obj->setPosition(anchorX, anchorZ, newLocal);
+            obj->setMartix();
         }
     }
 }
@@ -305,22 +327,37 @@ void GroupObj::resize(float x, float y, float z){
 }
 
 void GroupObj::setPosition(int x, int z, float* p){
-    float tpos[3];
-    float tp[3];
-    int pid = 0;
-    if (pivot.set == -2 ) {
-        Vec3::copy(tp, pivot.position);
+    if(objects.size() == 0)
+        return;
+    int anchorX = 0;
+    int anchorZ = 0;
+    float anchorPos[3];
+    if (pivot.set == -2) {
+        anchorX = pivot.x;
+        anchorZ = pivot.z;
+        Vec3::copy(anchorPos, pivot.position);
     } else {
-        pid = pivot.set;
-        if(pid < 0 ||pid >= objects.size())
+        int pid = pivot.set;
+        if(pid < 0 || pid >= objects.size())
             pid = 0;
-        Vec3::copy(tp, objects[pid]->position);
-    }  
-    
+        anchorX = objects[pid]->x;
+        anchorZ = objects[pid]->y;
+        Vec3::copy(anchorPos, objects[pid]->position);
+    }
     for(int i = 0; i < objects.size(); i++){
-        Vec3::sub(tpos, tp, objects[i]->position);
-        Vec3::sub(tpos, p, tpos);
-        objects[i]->setPosition(x, z, tpos);
+        WorldObj* obj = objects[i];
+        if(obj == NULL)
+            continue;
+        float offset[3];
+        float targetLocal[3];
+        relativeOffset(obj, anchorX, anchorZ, anchorPos, offset);
+        Vec3::add(targetLocal, p, offset);
+        obj->setPosition(x, z, targetLocal);
+    }
+    if (pivot.set == -2) {
+        pivot.x = x;
+        pivot.z = z;
+        Vec3::copy(pivot.position, p);
     }
 }
 
@@ -332,22 +369,35 @@ void GroupObj::setPositionYValue(float val){
 }
 
 void GroupObj::setPosition(float* p){
-    float tpos[3];
-    float tp[3];
-    int pid = 0;
-    if (pivot.set == -2 ) {
-        Vec3::copy(tp, pivot.position);
+    if(objects.size() == 0)
+        return;
+    int anchorX = 0;
+    int anchorZ = 0;
+    float anchorPos[3];
+    if (pivot.set == -2) {
+        anchorX = pivot.x;
+        anchorZ = pivot.z;
+        Vec3::copy(anchorPos, pivot.position);
     } else {
-        pid = pivot.set;
-        if(pid < 0 ||pid >= objects.size())
+        int pid = pivot.set;
+        if(pid < 0 || pid >= objects.size())
             pid = 0;
-        Vec3::copy(tp, objects[pid]->position);
-    }  
-    for(int i = 0; i < objects.size(); i++){
-        Vec3::sub(tpos, tp, objects[i]->position);
-        Vec3::sub(tpos, p, tpos);
-        objects[i]->setPosition(tpos);
+        anchorX = objects[pid]->x;
+        anchorZ = objects[pid]->y;
+        Vec3::copy(anchorPos, objects[pid]->position);
     }
+    for(int i = 0; i < objects.size(); i++){
+        WorldObj* obj = objects[i];
+        if(obj == NULL)
+            continue;
+        float offset[3];
+        float targetLocal[3];
+        relativeOffset(obj, anchorX, anchorZ, anchorPos, offset);
+        Vec3::add(targetLocal, p, offset);
+        obj->setPosition(anchorX, anchorZ, targetLocal);
+    }
+    if (pivot.set == -2)
+        Vec3::copy(pivot.position, p);
 }
 
 void GroupObj::setNewQdirection(){
@@ -366,36 +416,47 @@ void GroupObj::setQdirection(float* q){
             this->objects[i]->setQdirection(q);
         }
     } else {
-        float tp[3];
-        float *qqq = Quat::create();
-        float tpos1[3];
-        float tpos2[3];
-        int pid = 0;
-        if (pivot.set == -2 ) {
-            Vec3::copy(tp, pivot.position);
-            Quat::copy(qqq, pivot.qDirection);
-            Vec3::copy(pivot.qDirection, q);
+        if(objects.size() == 0)
+            return;
+        int anchorX = 0;
+        int anchorZ = 0;
+        float anchorPos[3];
+        float oldAnchorQ[4];
+        if (pivot.set == -2) {
+            anchorX = pivot.x;
+            anchorZ = pivot.z;
+            Vec3::copy(anchorPos, pivot.position);
+            Quat::copy(oldAnchorQ, pivot.qDirection);
+            Quat::copy(pivot.qDirection, q);
         } else {
-            pid = pivot.set;
-            if(pid < 0 ||pid >= objects.size())
+            int pid = pivot.set;
+            if(pid < 0 || pid >= objects.size())
                 pid = 0;
-            Vec3::copy(tp, objects[pid]->position);
-            Quat::copy(qqq, objects[pid]->qDirection);
-            this->objects[pid]->setQdirection(q);
-        }  
-        float* qq = Quat::create();
-        Quat::fill(qq);
-        Quat::multiply(qq, qq, qqq);
+            anchorX = objects[pid]->x;
+            anchorZ = objects[pid]->y;
+            Vec3::copy(anchorPos, objects[pid]->position);
+            Quat::copy(oldAnchorQ, objects[pid]->qDirection);
+        }
+        float inverseOldQ[4];
+        float deltaQ[4];
+        Quat::invert(inverseOldQ, oldAnchorQ);
+        Quat::multiply(deltaQ, q, inverseOldQ);
         for(int i = 0; i < this->objects.size(); i++){
-            if(i == pid) continue;
-            tpos2[0] = 0;
-            tpos2[1] = 0;
-            tpos2[2] = Vec3::distance(tp, objects[i]->position);
-            Vec3::transformQuat(tpos2, tpos2, q);
-            //qDebug() << "tpos2" << tpos2[0]<< tpos2[2];
-            this->objects[i]->setPosition(tp);
-            this->objects[i]->translate(-tpos2[0], -tpos2[1], -tpos2[2]);
-            this->objects[i]->setQdirection(q);
+            WorldObj* obj = this->objects[i];
+            if(obj == NULL)
+                continue;
+            float offset[3];
+            float rotatedOffset[3];
+            float targetLocal[3];
+            float newQ[4];
+            relativeOffset(obj, anchorX, anchorZ, anchorPos, offset);
+            Vec3::transformQuat(rotatedOffset, offset, deltaQ);
+            Vec3::add(targetLocal, anchorPos, rotatedOffset);
+            Quat::multiply(newQ, deltaQ, obj->qDirection);
+            obj->setPosition(anchorX, anchorZ, targetLocal);
+            obj->setQdirection(newQ);
+            obj->setMartix();
+            obj->setModified();
         }
     }
 }

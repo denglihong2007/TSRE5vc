@@ -97,6 +97,9 @@ public:
     virtual bool placeContinuousFlex(float *rotation) = 0;
     virtual bool placeContinuousRulerPoint(const float *rotation) = 0;
     virtual void startTelepole(TelepoleObj *telepole) = 0;
+    // Places the saved ObjectGroup selected in the palette at the pointer,
+    // as a temporary group selection.
+    virtual void placeSelectedGroup() = 0;
 
     // Map mode's distance measurement (MapMeasureTool): a line between two ground
     // points with its length; clearMapMeasurement hides it.

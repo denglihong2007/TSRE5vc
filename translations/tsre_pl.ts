@@ -20348,5 +20348,57 @@ Wybierz działanie:</translation>
         <source>lon</source>
         <translation>dług.</translation>
     </message>
+    <message id="route.editor.route.editor.glwidget.action.create.group">
+        <source>&amp;Create Group...</source>
+        <translation>&amp;Utwórz grupę...</translation>
+    </message>
+    <message id="route.editor.route.editor.window.action.create.group">
+        <source>&amp;Create Group...</source>
+        <translation>&amp;Utwórz grupę...</translation>
+    </message>
+    <message id="route.editor.obj.tools.item.groups">
+        <source>Groups</source>
+        <translation>Grupy</translation>
+    </message>
+    <message id="route.editor.group.dialog.title">
+        <source>Create Group</source>
+        <translation>Utwórz grupę</translation>
+    </message>
+    <message id="route.editor.group.message.select.models">
+        <source>Select at least two models to create a group.</source>
+        <translation>Zaznacz co najmniej dwa modele, aby utworzyć grupę.</translation>
+    </message>
+    <message id="route.editor.group.message.unsupported">
+        <source>Only static scenery models can be grouped. Unsupported object: %1</source>
+        <translation>Do grupy można dodać tylko modele statyczne. Nieobsługiwany obiekt: %1</translation>
+    </message>
+    <message id="route.editor.group.dialog.name.label">
+        <source>Group name:</source>
+        <translation>Nazwa grupy:</translation>
+    </message>
+    <message id="route.editor.group.message.empty.name">
+        <source>The group name cannot be empty.</source>
+        <translation>Nazwa grupy nie może być pusta.</translation>
+    </message>
+    <message id="route.editor.group.message.overwrite">
+        <source>Group "%1" already exists. Replace it?</source>
+        <translation>Grupa „%1” już istnieje. Zastąpić ją?</translation>
+    </message>
+    <message id="route.editor.group.message.save.failed">
+        <source>Could not save the group. %1</source>
+        <translation>Nie udało się zapisać grupy. %1</translation>
+    </message>
+    <message id="route.editor.group.place.title">
+        <source>Place Group</source>
+        <translation>Umieść grupę</translation>
+    </message>
+    <message id="route.editor.group.message.load.failed">
+        <source>Could not load the group. %1</source>
+        <translation>Nie udało się wczytać grupy. %1</translation>
+    </message>
+    <message id="route.editor.group.message.place.failed">
+        <source>Could not place the group. %1</source>
+        <translation>Nie udało się umieścić grupy. %1</translation>
+    </message>
 </context>
 </TS>

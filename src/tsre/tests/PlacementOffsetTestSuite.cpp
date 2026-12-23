@@ -214,5 +214,37 @@ int TsreTests::runPlacementOffsetSuite(bool verbose) {
         Game::manualPlacementOffsets = oldManualOffsets;
     }
 
+    {
+        auto yawForTrackFrame = [](float frameYaw, float *outQ) {
+            TSectionDAT definitions{false, false};
+            TSection straight{10, 0, 10.0f, 0.0f};
+            definitions.sekcja[10] = &straight;
+            TDB db(&definitions, false);
+            db.loaded = true;
+            float start[3] = {0, 0, 0};
+            float frame[3] = {0, frameYaw, 0};
+            int ends[2] = {0, 1};
+            int last = db.newTrack(0, 0, start, frame, ends, 20, 10, 100);
+            for (int i = 1; i < 5; ++i)
+                last = db.appendTrack(last, ends, 20, 10, 100 + i);
+            DragRoute route;
+            route.setDatabases(&db);
+            route.placementAutoLength = 50.0f;
+            float *posT = Vec2::fromValues(0, 0);
+            float pos[3] = {0, 0, 0};
+            float tpos[3] = {0, 0, 0};
+            if (db.findNearestPositionOnTDB(posT, pos, NULL, tpos) < 0)
+                return false;
+            return route.targetTwoPointRotation(&db, tpos, outQ);
+        };
+        float plusQ[4];
+        float minusQ[4];
+        const float nearX = float(M_PI) / 2.0f;
+        const bool plusOk = yawForTrackFrame(nearX + 1.0e-7f, plusQ);
+        const bool minusOk = yawForTrackFrame(nearX - 1.0e-7f, minusQ);
+        test.check(plusOk && minusOk && same4(plusQ, minusQ),
+                   "two point rotation stays continuous on a horizontal track");
+    }
+
     return test.finish();
 }

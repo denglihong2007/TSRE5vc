@@ -37,6 +37,7 @@ class Path;
 class TRitem;
 class Environment;
 class GroupObj;
+class ObjectGroup;
 class Skydome;
 class FileBuffer;
 
@@ -185,6 +186,14 @@ public:
     // Placement Rotation Type, Translate Offset and Rotate Offset too.
     WorldObj* placeObjectManual(int x, int z, float* p, float* q, float elev = 0);
     WorldObj* placeObjectManual(int x, int z, float* p, float* q, float elev, Ref::RefItem* r);
+    // Places a member of a saved ObjectGroup at its exact pose, without
+    // sticking to a target or applying placement offsets.
+    WorldObj* placeObjectExact(int x, int z, float* p, float* q, float elev, Ref::RefItem* r);
+    // Places a saved group: the anchor (members[0]) with the normal manual
+    // placement, the rest relative to the anchor's final pose. Returns the
+    // placed objects (anchor first).
+    QVector<WorldObj*> placeGroupObject(int x, int z, float* p, float* q, float elev,
+                                        const ObjectGroup &group, QString *error = nullptr);
     // Rotation of a target at tpos by Two Point Rotation (span placementAutoLength).
     bool targetTwoPointRotation(TDB* tdb, const float* tpos, float* outQ);
     // Applies Translate Offset and Rotate Offset (degrees X, Y, Z) to a pose
@@ -246,7 +255,8 @@ protected:
     
     void loadTrk();
     WorldObj* placeObjectInternal(int x, int z, float* p, float* q, float elev, Ref::RefItem* r,
-                                  bool manualPlacement, bool targetAlreadySnapped);
+                                  bool manualPlacement, bool targetAlreadySnapped,
+                                  bool exactPlacement = false);
     TDB *trackDB = NULL;
     TDB *roadDB = NULL; 
     QMap<QString, Coords*> mkrList;

@@ -78,6 +78,7 @@ public slots:
     void lastItemsMenuFindSimilar();
     
     void refreshObjLists();
+    void refreshGroupLists();
     
     void msg(QString name);
     void msg(QString name, bool val);

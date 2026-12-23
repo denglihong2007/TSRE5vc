@@ -81,6 +81,8 @@ public:
     bool placeContinuousFlex(float *) override { continuousFlexPlaced = true; return placeResult; }
     bool placeContinuousRulerPoint(const float *) override { rulerPlaced = true; return placeResult; }
     void startTelepole(TelepoleObj *) override {}
+    bool groupPlaced = false;
+    void placeSelectedGroup() override { groupPlaced = true; }
     bool measuring = false;
     MapGroundPoint measureFrom, measureTo;
     void setMapMeasurement(const MapGroundPoint &from, const MapGroundPoint &to) override {
